@@ -1,19 +1,22 @@
 "use client";
 import { useEffect, useState } from "react";
-const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+import Blocks from "./Blocks";
 
-export default function Sheet({ title, cards }) {
+export default function Sheet({ title, theme, topics }) {
   const [q, setQ] = useState("");
   const [copied, setCopied] = useState("");
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(slug(cards[0].title));
-  const shown = cards.filter((c) => (c.title + c.note + c.code).toLowerCase().includes(q.toLowerCase()));
+  const [active, setActive] = useState(topics[0].id);
+
+  const text = (t) => [t.title, ...t.blocks.map((b) => (b.type === "code" ? b.text : b.items.join(" ")))].join(" ").toLowerCase();
+  const shown = topics.filter((t) => text(t).includes(q.trim().toLowerCase()));
+  const parts = [...new Set(shown.map((t) => t.part))];
+  const number = (t) => topics.indexOf(t) + 1;
 
   useEffect(() => {
     const onScroll = () => {
       const all = [...document.querySelectorAll("section")];
-      const atEnd = window.innerHeight + window.scrollY >= document.body.scrollHeight - 4;
-      const current = atEnd ? all.at(-1) : all.filter((s) => s.getBoundingClientRect().top < 140).at(-1) || all[0];
+      const current = all.filter((s) => s.getBoundingClientRect().top < 140).at(-1) || all[0];
       if (current) setActive(current.id);
     };
     onScroll();
@@ -21,36 +24,46 @@ export default function Sheet({ title, cards }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, [q]);
 
-  function copy(c) {
-    navigator.clipboard?.writeText(c.code).then(() => {
-      setCopied(c.title);
+  function copy(code) {
+    navigator.clipboard?.writeText(code).then(() => {
+      setCopied(code);
       setTimeout(() => setCopied(""), 1500);
     });
   }
 
   return (
-    <div className="layout">
+    <div className={`layout ${theme}`}>
+      <div className="progress" />
       <aside className={open ? "side open" : "side"}>
-        <input aria-label="Search" placeholder="Search this sheet" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input aria-label="Search" placeholder="Search topics and code" value={q} onChange={(e) => setQ(e.target.value)} />
         <nav aria-label="Topics">
-          {shown.map((c) => (
-            <a key={c.title} href={"#" + slug(c.title)} className={active === slug(c.title) ? "on" : ""} onClick={() => setOpen(false)}>{c.title}</a>
+          {parts.map((p) => (
+            <details key={p} open={q !== "" || shown.some((t) => t.part === p && t.id === active) || undefined}>
+              <summary>{p}</summary>
+              {shown.filter((t) => t.part === p).map((t) => (
+                <a key={t.id} href={"#" + t.id} className={active === t.id ? "on" : ""} onClick={() => setOpen(false)}>
+                  <span>{number(t)}</span>{t.title}
+                </a>
+              ))}
+            </details>
           ))}
         </nav>
       </aside>
       <button className="toggle" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Close" : "Topics"}</button>
       <div className="content">
-        <div className="hero"><h1>{title}</h1><p>{cards.length} topics. Search, jump, copy.</p></div>
+        <h1>{title}</h1>
+        <p className="sub">{topics.length} topics. Search, jump, copy.</p>
         {shown.length === 0 && <p>No match. Try a shorter word.</p>}
-        {shown.map((c) => (
-          <section key={c.title} id={slug(c.title)}>
-            <div className="head">
-              <h2>{c.title}</h2>
-              <button onClick={() => copy(c)}>{copied === c.title ? "Copied" : "Copy code"}</button>
-            </div>
-            <p>{c.note}</p>
-            <pre><code>{c.code}</code></pre>
-          </section>
+        {parts.map((p) => (
+          <div key={p}>
+            <h2 className="part">{p}</h2>
+            {shown.filter((t) => t.part === p).map((t) => (
+              <section key={t.id} id={t.id}>
+                <h2><span>{number(t)}</span>{t.title}</h2>
+                <Blocks blocks={t.blocks} copied={copied} onCopy={copy} />
+              </section>
+            ))}
+          </div>
         ))}
       </div>
     </div>
