@@ -1,0 +1,267 @@
+@import "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700;800&family=JetBrains+Mono&display=swap";
+/* [project]/app/globals.css [app-client] (css) */
+:root {
+  --lightningcss-light: initial;
+  --lightningcss-dark: ;
+  color-scheme: light dark;
+  --bg: #fff6f3;
+  --card: #fff;
+  --fg: #2a0d0a;
+  --line: #ffd3c6;
+  --hot: #c8102e;
+  --fire: linear-gradient(115deg,#7a0019,#c8102e 45%,#e8440f);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --lightningcss-light: ;
+    --lightningcss-dark: initial;
+    --bg: #170504;
+    --card: #250a08;
+    --fg: #ffe9e2;
+    --line: #55180f;
+    --hot: #ff7a45;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  margin: 0;
+  font: 16px / 1.6 Bricolage Grotesque, system-ui, sans-serif;
+}
+
+header {
+  background: var(--fire);
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding: .8rem 1rem;
+  display: flex;
+}
+
+header a {
+  color: #fff;
+  border-radius: 99px;
+  padding: .2rem .8rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+header a:hover {
+  background: #0003;
+}
+
+main {
+  max-width: 76rem;
+  margin: auto;
+  padding: 1.25rem 1rem 6rem;
+}
+
+.hero {
+  background: var(--fire);
+  color: #fff;
+  border-radius: 1.25rem 1.25rem .25rem;
+  padding: 1.5rem;
+}
+
+.hero.tall {
+  padding: 4rem 2rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.8rem, 5vw, 3.2rem);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.hero p {
+  margin: .5rem 0 0;
+}
+
+.layout {
+  grid-template-columns: 17rem minmax(0, 1fr);
+  align-items: start;
+  gap: 1.5rem;
+  display: grid;
+}
+
+.side {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  flex-direction: column;
+  gap: .6rem;
+  max-height: calc(100vh - 2rem);
+  padding: .8rem;
+  display: flex;
+  position: sticky;
+  top: 1rem;
+  box-shadow: 0 12px 32px #7a001926;
+}
+
+input {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+  padding: .55rem .8rem;
+}
+
+nav {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+nav a {
+  color: inherit;
+  overflow-wrap: anywhere;
+  border-radius: .5rem;
+  padding: .2rem .6rem;
+  font-size: .9rem;
+  text-decoration: none;
+  display: block;
+}
+
+nav a:hover {
+  background: var(--line);
+}
+
+nav a.on {
+  background: var(--fire);
+  color: #fff;
+}
+
+section {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  scroll-margin-top: 1rem;
+}
+
+.head {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  display: flex;
+}
+
+h2 {
+  color: var(--hot);
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+button {
+  font: inherit;
+  color: #fff;
+  background: var(--fire);
+  cursor: pointer;
+  border: 0;
+  border-radius: 99px;
+  padding: .3rem .9rem;
+  font-size: .85rem;
+  font-weight: 700;
+}
+
+:focus-visible {
+  outline-offset: 2px;
+  outline: 3px solid #ff9f1c;
+}
+
+pre {
+  color: #ffe3d8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #1d0605;
+  border-radius: .7rem;
+  margin: 0;
+  padding: 1rem;
+  font: .82rem / 1.65 JetBrains Mono, ui-monospace, monospace;
+}
+
+code {
+  font: inherit;
+}
+
+.toggle {
+  display: none;
+}
+
+.picks {
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+  display: grid;
+}
+
+.picks a {
+  background: var(--card);
+  border: 2px solid var(--line);
+  color: inherit;
+  border-radius: 1rem;
+  padding: 1.5rem;
+  text-decoration: none;
+}
+
+.picks a:hover {
+  border-color: var(--hot);
+}
+
+.picks strong {
+  color: var(--hot);
+  font-size: 1.8rem;
+  display: block;
+}
+
+@media (max-width: 52rem) {
+  .layout {
+    display: block;
+  }
+
+  .side {
+    z-index: 2;
+    max-height: 70dvh;
+    display: none;
+    position: fixed;
+    inset: auto 1rem 4.5rem;
+  }
+
+  .side.open {
+    display: flex;
+  }
+
+  .toggle {
+    z-index: 3;
+    padding: .7rem 1.3rem;
+    font-size: 1rem;
+    display: block;
+    position: fixed;
+    bottom: 1rem;
+    right: 1rem;
+    box-shadow: 0 6px 20px #0006;
+  }
+}
+
+/*# sourceMappingURL=app_globals_0yg4wg8plh8sv.css.map*/

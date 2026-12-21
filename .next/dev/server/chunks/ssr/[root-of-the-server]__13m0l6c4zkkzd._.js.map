@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 3, "column": 0}, "map": {"version":3,"sources":["file:///C:/Users/ghimi/OneDrive/Desktop/cheatsheet/app/page.js"],"sourcesContent":["import Link from \"next/link\";\nexport default function Home() {\n  return (<>\n    <div className=\"hero tall\"><h1>Two cheatsheets, plain words</h1><p>Read top to bottom the first time, then use search.</p></div>\n    <div className=\"picks\">\n      <Link href=\"/django/\"><strong>Django 6.1</strong>The Python back end: models, views, forms, APIs and deployment.</Link>\n      <Link href=\"/nextjs/\"><strong>Next.js 16</strong>From zero, no React needed: JavaScript, React, then Next.js.</Link>\n    </div>\n  </>);\n}\n"],"names":["Home","className","href"],"mappings":";;;;;AAAA;;;AACe,SAASA;IACtB,qBAAQ;;0BACN,8OAAC;gBAAIC,WAAU;;kCAAY,8OAAC;kCAAG;;;;;;kCAAiC,8OAAC;kCAAE;;;;;;;;;;;;0BACnE,8OAAC;gBAAIA,WAAU;;kCACb,8OAAC,0LAAI;wBAACC,MAAK;;0CAAW,8OAAC;0CAAO;;;;;;4BAAmB;;;;;;;kCACjD,8OAAC,0LAAI;wBAACA,MAAK;;0CAAW,8OAAC;0CAAO;;;;;;4BAAmB;;;;;;;;;;;;;;;;;;;AAGvD"}}]
+}

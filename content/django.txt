@@ -1,0 +1,4998 @@
+# DJANGO + DJANGO REST FRAMEWORK — COMPLETE CODE REFERENCE
+
+> A practical Django handbook covering project setup, core Django, ORM, authentication, REST APIs, security, testing, performance and deployment.
+
+# PART 1 — DJANGO FUNDAMENTALS
+
+## 1. Setup and installation
+
+> Django is a Python web framework. A project contains the configuration; apps contain individual features.
+
+### Create a project
+
+```bash
+# Create a project directory
+mkdir django-project
+cd django-project
+
+# Create virtual environment
+python -m venv venv
+
+# Activate virtual environment
+# Windows PowerShell
+venv\Scripts\Activate.ps1
+
+# Windows CMD
+venv\Scripts\activate.bat
+
+# Linux / macOS
+source venv/bin/activate
+
+# Upgrade pip
+python -m pip install --upgrade pip
+
+# Install Django
+pip install django
+
+# Check Django version
+python -m django --version
+
+# Create project
+django-admin startproject mysite .
+
+# Create app
+python manage.py startapp blog
+
+# Start server
+python manage.py runserver
+```
+
+### Create another app
+
+```bash
+python manage.py startapp accounts
+python manage.py startapp products
+python manage.py startapp api
+```
+
+### Typical project structure
+
+```text
+django-project/
+│
+├── venv/
+├── manage.py
+│
+├── mysite/
+│   ├── __init__.py
+│   ├── settings.py
+│   ├── urls.py
+│   ├── asgi.py
+│   └── wsgi.py
+│
+├── blog/
+│   ├── migrations/
+│   ├── __init__.py
+│   ├── admin.py
+│   ├── apps.py
+│   ├── models.py
+│   ├── tests.py
+│   └── views.py
+│
+└── db.sqlite3
+```
+
+### Important files
+
+| File | Purpose |
+|---|---|
+| manage.py | Runs Django management commands |
+| settings.py | Project configuration |
+| urls.py | URL routing |
+| models.py | Database structure |
+| views.py | Request handling |
+| admin.py | Admin dashboard configuration |
+| apps.py | Application configuration |
+| tests.py | Automated tests |
+| migrations/ | Database change history |
+| asgi.py | ASGI application entry point |
+| wsgi.py | WSGI application entry point |
+
+### Register apps
+
+```python
+# mysite/settings.py
+
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+
+    "blog",
+    "accounts",
+]
+```
+
+### Common commands
+
+```bash
+python manage.py runserver
+python manage.py check
+python manage.py shell
+python manage.py createsuperuser
+python manage.py makemigrations
+python manage.py migrate
+python manage.py showmigrations
+python manage.py collectstatic
+python manage.py test
+```
+
+## 2. Request flow and URLs
+
+> Django receives a request, matches a URL, calls a view, optionally interacts with models and templates, and returns a response.
+
+```text
+Browser / Next.js / Flutter
+          |
+          v
+       Request
+          |
+          v
+      Middleware
+          |
+          v
+       urls.py
+          |
+          v
+        View
+          |
+          +------ Model / Database
+          |
+          +------ Template
+          |
+          v
+       Response
+          |
+          v
+      Middleware
+          |
+          v
+       Client
+```
+
+### Main project URLs
+
+```python
+# mysite/urls.py
+
+from django.contrib import admin
+from django.urls import path, include
+
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    path("blog/", include("blog.urls")),
+    path("accounts/", include("accounts.urls")),
+]
+```
+
+### App URLs
+
+```python
+# blog/urls.py
+
+from django.urls import path
+from . import views
+
+app_name = "blog"
+
+urlpatterns = [
+    path("", views.home, name="home"),
+    path("posts/", views.post_list, name="post_list"),
+    path("posts/<int:pk>/", views.post_detail, name="detail"),
+    path("posts/<slug:slug>/", views.post_slug, name="slug_detail"),
+]
+```
+
+### URL converters
+
+```python
+path("<int:pk>/", views.detail)
+path("<str:username>/", views.profile)
+path("<slug:slug>/", views.article)
+path("<uuid:id>/", views.document)
+path("<path:location>/", views.file)
+```
+
+### Reverse URLs
+
+```python
+from django.urls import reverse
+
+url = reverse("blog:home")
+url = reverse("blog:detail", kwargs={"pk": 10})
+```
+
+In templates:
+
+```html
+<a href="{% url 'blog:home' %}">Home</a>
+
+<a href="{% url 'blog:detail' post.pk %}">
+    Read post
+</a>
+```
+
+In Python:
+
+```python
+from django.shortcuts import redirect
+
+return redirect("blog:home")
+return redirect("blog:detail", pk=10)
+```
+
+### URL name vs view name
+
+```python
+def product_list(request):
+    ...
+
+path("products/", product_list, name="products")
+```
+
+- `product_list` is the Python view function.
+- `products` is the URL pattern's name.
+- `blog:products` is its namespaced identifier.
+
+## 3. Function-based views
+
+> A view receives an HTTP request and returns an HTTP response.
+
+```python
+# blog/views.py
+
+from django.shortcuts import render, redirect, get_object_or_404
+from django.http import HttpResponse, JsonResponse
+from django.views.decorators.http import require_GET, require_POST
+
+def home(request):
+    return HttpResponse("Welcome to Django")
+
+def post_list(request):
+    posts = Post.objects.all()
+
+    return render(
+        request,
+        "blog/post_list.html",
+        {"posts": posts}
+    )
+
+def post_detail(request, pk):
+    post = get_object_or_404(Post, pk=pk)
+
+    return render(
+        request,
+        "blog/detail.html",
+        {"post": post}
+    )
+
+def post_data(request):
+    return JsonResponse({
+        "message": "Hello",
+        "success": True
+    })
+
+@require_GET
+def api_status(request):
+    return JsonResponse({"status": "online"})
+
+@require_POST
+def save_post(request):
+    return JsonResponse({"message": "Saved"})
+```
+
+### Request object
+
+```python
+request.method
+request.GET
+request.POST
+request.FILES
+request.body
+request.headers
+request.user
+request.path
+request.META
+request.COOKIES
+```
+
+### GET request
+
+```python
+def search(request):
+    query = request.GET.get("q", "")
+
+    posts = Post.objects.filter(
+        title__icontains=query
+    )
+
+    return render(
+        request,
+        "blog/search.html",
+        {"posts": posts}
+    )
+```
+
+URL:
+
+```text
+/blog/search/?q=django
+```
+
+### POST request
+
+```python
+def create_post(request):
+    if request.method == "POST":
+        title = request.POST.get("title")
+        body = request.POST.get("body")
+
+        Post.objects.create(
+            title=title,
+            body=body
+        )
+
+        return redirect("blog:home")
+
+    return render(request, "blog/create.html")
+```
+
+### JSON response
+
+```python
+from django.http import JsonResponse
+
+def api(request):
+    return JsonResponse({
+        "id": 1,
+        "name": "Product",
+        "price": 100
+    })
+```
+
+### HTTP status codes
+
+```python
+return HttpResponse("OK", status=200)
+return HttpResponse("Created", status=201)
+return HttpResponse("Bad request", status=400)
+return HttpResponse("Unauthorized", status=401)
+return HttpResponse("Forbidden", status=403)
+return HttpResponse("Not found", status=404)
+return HttpResponse("Server error", status=500)
+```
+
+Common meanings:
+
+| Code | Meaning |
+|---|---|
+| 200 | OK |
+| 201 | Created |
+| 204 | No content |
+| 301 | Permanent redirect |
+| 302 | Temporary redirect |
+| 400 | Bad request |
+| 401 | Unauthenticated |
+| 403 | Forbidden |
+| 404 | Not found |
+| 405 | Method not allowed |
+| 409 | Conflict |
+| 429 | Too many requests |
+| 500 | Internal server error |
+
+## 4. Class-based views
+
+> Class-based views provide reusable structures for common pages.
+
+```python
+# blog/views.py
+
+from django.views.generic import (
+    ListView,
+    DetailView,
+    CreateView,
+    UpdateView,
+    DeleteView
+)
+
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.urls import reverse_lazy
+
+class PostList(ListView):
+    model = Post
+    template_name = "blog/post_list.html"
+    context_object_name = "posts"
+    paginate_by = 10
+
+class PostDetail(DetailView):
+    model = Post
+    template_name = "blog/detail.html"
+
+class PostCreate(LoginRequiredMixin, CreateView):
+    model = Post
+    fields = ["title", "body"]
+    template_name = "blog/form.html"
+
+    def form_valid(self, form):
+        form.instance.author = self.request.user
+        return super().form_valid(form)
+
+class PostUpdate(LoginRequiredMixin, UpdateView):
+    model = Post
+    fields = ["title", "body"]
+    template_name = "blog/form.html"
+
+class PostDelete(LoginRequiredMixin, DeleteView):
+    model = Post
+    success_url = reverse_lazy("blog:home")
+```
+
+### URLs
+
+```python
+from django.urls import path
+from .views import (
+    PostList,
+    PostDetail,
+    PostCreate,
+    PostUpdate,
+    PostDelete
+)
+
+urlpatterns = [
+    path("", PostList.as_view(), name="home"),
+    path("<int:pk>/", PostDetail.as_view(), name="detail"),
+    path("create/", PostCreate.as_view(), name="create"),
+    path("<int:pk>/edit/", PostUpdate.as_view(), name="update"),
+    path("<int:pk>/delete/", PostDelete.as_view(), name="delete"),
+]
+```
+
+### Common generic views
+
+| View | Purpose |
+|---|---|
+| ListView | Display multiple objects |
+| DetailView | Display one object |
+| CreateView | Create object |
+| UpdateView | Edit object |
+| DeleteView | Delete object |
+| TemplateView | Display a template |
+| RedirectView | Redirect to another URL |
+
+### Override methods
+
+```python
+class MyPostList(ListView):
+    model = Post
+
+    def get_queryset(self):
+        return Post.objects.filter(live=True)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["total"] = Post.objects.count()
+        return context
+```
+
+## 5. Models and database fields
+
+> A Django model represents a database table. Each model field represents a database column.
+
+```python
+# blog/models.py
+
+from django.db import models
+from django.conf import settings
+from django.utils.text import slugify
+
+class Post(models.Model):
+
+    title = models.CharField(max_length=200)
+
+    slug = models.SlugField(
+        unique=True,
+        blank=True
+    )
+
+    body = models.TextField()
+
+    price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0
+    )
+
+    live = models.BooleanField(default=False)
+
+    views = models.IntegerField(default=0)
+
+    rating = models.FloatField(default=0)
+
+    created = models.DateTimeField(auto_now_add=True)
+
+    updated = models.DateTimeField(auto_now=True)
+
+    image = models.ImageField(
+        upload_to="posts/",
+        blank=True,
+        null=True
+    )
+
+    metadata = models.JSONField(
+        default=dict,
+        blank=True
+    )
+
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="posts"
+    )
+
+    class Meta:
+        ordering = ["-created"]
+        indexes = [
+            models.Index(fields=["slug"]),
+            models.Index(fields=["live", "created"]),
+        ]
+
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(price__gte=0),
+                name="post_price_nonnegative"
+            )
+        ]
+
+    def __str__(self):
+        return self.title
+```
+
+### Common model fields
+
+```python
+models.CharField(max_length=100)
+models.TextField()
+models.IntegerField()
+models.PositiveIntegerField()
+models.BigIntegerField()
+models.FloatField()
+models.DecimalField(max_digits=10, decimal_places=2)
+models.BooleanField(default=False)
+models.DateField()
+models.DateTimeField()
+models.TimeField()
+models.EmailField()
+models.URLField()
+models.SlugField()
+models.UUIDField()
+models.JSONField(default=dict)
+models.FileField(upload_to="files/")
+models.ImageField(upload_to="images/")
+```
+
+### Field options
+
+```python
+name = models.CharField(
+    max_length=100,
+    default="",
+    null=False,
+    blank=False,
+    unique=False,
+    db_index=False,
+    editable=True,
+    help_text="Enter a name",
+    verbose_name="Product name"
+)
+```
+
+### Important field options
+
+- `null=True`: database can store NULL.
+- `blank=True`: Django form validation allows empty input.
+- `default`: default value.
+- `unique=True`: unique database value.
+- `db_index=True`: creates an index.
+- `choices`: limits available choices.
+- `editable=False`: excluded from standard model forms.
+
+### Choices
+
+```python
+class Order(models.Model):
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        COMPLETED = "completed", "Completed"
+        CANCELLED = "cancelled", "Cancelled"
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING
+    )
+```
+
+### Save and delete
+
+```python
+post = Post(
+    title="Django",
+    body="Learning Django",
+    author=user
+)
+
+post.save()
+
+post.title = "Advanced Django"
+post.save()
+
+post.delete()
+```
+
+### Custom model methods
+
+```python
+class Product(models.Model):
+    price = models.DecimalField(max_digits=10, decimal_places=2)
+    quantity = models.PositiveIntegerField(default=0)
+
+    def total_value(self):
+        return self.price * self.quantity
+```
+
+## 6. Model relationships
+
+> Relationships connect database tables.
+
+### ForeignKey — many-to-one
+
+One user can have many posts. Each post belongs to one user.
+
+```python
+from django.conf import settings
+from django.db import models
+
+class Post(models.Model):
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="posts"
+    )
+```
+
+Access:
+
+```python
+post.author
+user.posts.all()
+```
+
+### OneToOneField — one-to-one
+
+```python
+class Profile(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="profile"
+    )
+
+    bio = models.TextField(blank=True)
+```
+
+Access:
+
+```python
+user.profile
+profile.user
+```
+
+### ManyToManyField — many-to-many
+
+```python
+class Tag(models.Model):
+    name = models.CharField(max_length=50)
+
+class Post(models.Model):
+    tags = models.ManyToManyField(
+        Tag,
+        related_name="posts",
+        blank=True
+    )
+```
+
+Usage:
+
+```python
+post.tags.add(tag)
+post.tags.remove(tag)
+post.tags.clear()
+post.tags.set([tag1, tag2])
+
+post.tags.all()
+tag.posts.all()
+```
+
+### Custom many-to-many through model
+
+```python
+class Student(models.Model):
+    name = models.CharField(max_length=100)
+
+class Course(models.Model):
+    name = models.CharField(max_length=100)
+    students = models.ManyToManyField(
+        Student,
+        through="Enrollment"
+    )
+
+class Enrollment(models.Model):
+    student = models.ForeignKey(Student, on_delete=models.CASCADE)
+    course = models.ForeignKey(Course, on_delete=models.CASCADE)
+    enrolled_at = models.DateTimeField(auto_now_add=True)
+```
+
+### on_delete options
+
+```python
+models.CASCADE
+models.PROTECT
+models.SET_NULL
+models.SET_DEFAULT
+models.DO_NOTHING
+models.RESTRICT
+```
+
+Example:
+
+```python
+author = models.ForeignKey(
+    settings.AUTH_USER_MODEL,
+    on_delete=models.SET_NULL,
+    null=True,
+    blank=True
+)
+```
+
+## 7. Migrations
+
+> Migrations record model changes and apply them to the database.
+
+```bash
+# Create migration files
+python manage.py makemigrations
+
+# Create migrations for one app
+python manage.py makemigrations blog
+
+# Apply migrations
+python manage.py migrate
+
+# See migration status
+python manage.py showmigrations
+
+# Inspect SQL generated by a migration
+python manage.py sqlmigrate blog 0001
+
+# Roll back an app to a previous migration
+python manage.py migrate blog 0001
+
+# Create an empty migration
+python manage.py makemigrations blog --empty
+```
+
+### Migration workflow
+
+```text
+Change models.py
+       |
+       v
+makemigrations
+       |
+       v
+Migration file created
+       |
+       v
+migrate
+       |
+       v
+Database updated
+```
+
+### Important commands
+
+```bash
+python manage.py makemigrations --check
+python manage.py migrate --plan
+python manage.py migrate --fake
+```
+
+`--fake` changes migration records without executing database operations. Use it only when you understand the existing schema and migration state.
+
+## 8. Django ORM and queries
+
+> ORM means Object-Relational Mapper. It lets you work with database records using Python instead of writing SQL manually.
+
+Open shell:
+
+```bash
+python manage.py shell
+```
+
+### Create records
+
+```python
+Post.objects.create(
+    title="Django",
+    body="Learning Django",
+    author=user
+)
+
+post = Post(
+    title="Python",
+    body="Learning Python",
+    author=user
+)
+
+post.save()
+```
+
+### Read records
+
+```python
+Post.objects.all()
+
+Post.objects.get(pk=1)
+
+Post.objects.filter(live=True)
+
+Post.objects.exclude(live=False)
+
+Post.objects.first()
+
+Post.objects.last()
+
+Post.objects.latest("created")
+
+Post.objects.earliest("created")
+```
+
+### Get one record safely
+
+```python
+from django.shortcuts import get_object_or_404
+
+post = get_object_or_404(Post, pk=1)
+```
+
+### Update
+
+```python
+post = Post.objects.get(pk=1)
+
+post.title = "Updated"
+post.save()
+
+# Update many records
+Post.objects.filter(live=False).update(live=True)
+```
+
+### Delete
+
+```python
+post.delete()
+
+Post.objects.filter(live=False).delete()
+```
+
+### Common field lookups
+
+```python
+Post.objects.filter(price__gt=100)
+Post.objects.filter(price__gte=100)
+Post.objects.filter(price__lt=500)
+Post.objects.filter(price__lte=500)
+
+Post.objects.filter(title__exact="Django")
+Post.objects.filter(title__iexact="django")
+
+Post.objects.filter(title__contains="Django")
+Post.objects.filter(title__icontains="django")
+
+Post.objects.filter(title__startswith="D")
+Post.objects.filter(title__istartswith="d")
+
+Post.objects.filter(title__endswith="Tutorial")
+Post.objects.filter(title__iendswith="tutorial")
+
+Post.objects.filter(id__in=[1, 2, 3])
+Post.objects.filter(price__range=(100, 500))
+Post.objects.filter(image__isnull=True)
+
+Post.objects.filter(created__year=2026)
+Post.objects.filter(created__month=12)
+Post.objects.filter(created__date="2026-12-21")
+```
+
+### QuerySet methods
+
+```python
+qs = Post.objects.all()
+
+qs.count()
+qs.exists()
+qs.first()
+qs.last()
+qs.get(pk=1)
+qs.order_by("-created")
+qs.distinct()
+qs.reverse()
+qs.values("title", "price")
+qs.values_list("title", flat=True)
+qs.only("title", "price")
+qs.defer("body")
+```
+
+### Ordering
+
+```python
+Post.objects.order_by("title")
+Post.objects.order_by("-created")
+Post.objects.order_by("price", "-created")
+```
+
+### Limiting records
+
+```python
+Post.objects.all()[:10]
+Post.objects.all()[10:20]
+```
+
+### get_or_create
+
+```python
+post, created = Post.objects.get_or_create(
+    slug="django",
+    defaults={
+        "title": "Django",
+        "body": "Tutorial",
+        "author": user
+    }
+)
+```
+
+### update_or_create
+
+```python
+post, created = Post.objects.update_or_create(
+    slug="django",
+    defaults={
+        "title": "Advanced Django",
+        "body": "Updated content"
+    }
+)
+```
+
+### bulk_create
+
+```python
+Post.objects.bulk_create([
+    Post(title="Post 1", body="A", author=user),
+    Post(title="Post 2", body="B", author=user),
+])
+```
+
+### bulk_update
+
+```python
+posts = list(Post.objects.filter(author=user))
+
+for post in posts:
+    post.live = True
+
+Post.objects.bulk_update(posts, ["live"])
+```
+
+## 9. Advanced ORM queries
+
+> Advanced ORM features let you combine conditions, calculate values and optimize database operations.
+
+### Q objects — OR and complex conditions
+
+```python
+from django.db.models import Q
+
+Post.objects.filter(
+    Q(live=True) | Q(author=user)
+)
+
+Post.objects.filter(
+    Q(title__icontains="django") &
+    Q(live=True)
+)
+
+Post.objects.filter(
+    ~Q(live=False)
+)
+```
+
+### F expressions — database-side calculations
+
+```python
+from django.db.models import F
+
+Post.objects.update(
+    views=F("views") + 1
+)
+
+Product.objects.filter(
+    quantity__gt=0
+).update(
+    quantity=F("quantity") - 1
+)
+```
+
+### Aggregation
+
+```python
+from django.db.models import (
+    Sum, Avg, Count, Max, Min
+)
+
+Post.objects.aggregate(
+    total=Count("id"),
+    average_price=Avg("price"),
+    total_price=Sum("price"),
+    highest=Max("price"),
+    lowest=Min("price")
+)
+```
+
+### Annotation
+
+```python
+Post.objects.annotate(
+    tag_count=Count("tags")
+)
+
+for post in Post.objects.annotate(tag_count=Count("tags")):
+    print(post.title, post.tag_count)
+```
+
+### Conditional expressions
+
+```python
+from django.db.models import Case, When, Value, CharField
+
+Post.objects.annotate(
+    visibility=Case(
+        When(live=True, then=Value("Published")),
+        default=Value("Draft"),
+        output_field=CharField()
+    )
+)
+```
+
+### select_related
+
+> Use for ForeignKey and OneToOneField relationships.
+
+```python
+posts = Post.objects.select_related("author")
+
+for post in posts:
+    print(post.author.username)
+```
+
+### prefetch_related
+
+> Use for ManyToManyField and reverse relationships.
+
+```python
+posts = Post.objects.prefetch_related("tags")
+
+for post in posts:
+    print(list(post.tags.all()))
+```
+
+### Combining optimization
+
+```python
+posts = (
+    Post.objects
+    .filter(live=True)
+    .select_related("author")
+    .prefetch_related("tags")
+    .order_by("-created")
+)
+```
+
+### Inspect SQL
+
+```python
+print(Post.objects.filter(live=True).query)
+```
+
+### Database transactions
+
+```python
+from django.db import transaction
+
+with transaction.atomic():
+    post = Post.objects.create(
+        title="New",
+        body="Content",
+        author=user
+    )
+
+    # If an error occurs, the transaction is rolled back.
+```
+
+### Row locking
+
+```python
+with transaction.atomic():
+    product = Product.objects.select_for_update().get(pk=1)
+
+    product.quantity -= 1
+    product.save()
+```
+
+Use row locking inside a transaction and on a database that supports it.
+
+# PART 2 — DJANGO WEB DEVELOPMENT
+
+## 10. Templates
+
+> Templates create dynamic HTML using Django data.
+
+### Template directory
+
+```text
+blog/
+└── templates/
+    └── blog/
+        ├── base.html
+        ├── post_list.html
+        ├── detail.html
+        └── form.html
+```
+
+### Configure templates
+
+```python
+# settings.py
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.debug",
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ],
+        },
+    },
+]
+```
+
+### Render template
+
+```python
+from django.shortcuts import render
+
+def post_list(request):
+    posts = Post.objects.all()
+
+    return render(
+        request,
+        "blog/post_list.html",
+        {"posts": posts}
+    )
+```
+
+### Variables
+
+```html
+<h1>{{ post.title }}</h1>
+<p>{{ post.body }}</p>
+<p>{{ post.author.username }}</p>
+```
+
+### Conditions
+
+```html
+{% if user.is_authenticated %}
+    Welcome, {{ user.username }}
+{% else %}
+    Please log in.
+{% endif %}
+```
+
+### Loops
+
+```html
+{% for post in posts %}
+    <h2>{{ post.title }}</h2>
+{% empty %}
+    <p>No posts found.</p>
+{% endfor %}
+```
+
+### Filters
+
+```html
+{{ name|upper }}
+{{ name|lower }}
+{{ name|title }}
+{{ name|length }}
+{{ name|default:"Unknown" }}
+{{ post.created|date:"Y-m-d" }}
+{{ body|truncatewords:20 }}
+{{ price|floatformat:2 }}
+```
+
+### Template inheritance
+
+```html
+<!-- base.html -->
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{% block title %}My Website{% endblock %}</title>
+</head>
+<body>
+
+    <nav>My Website</nav>
+
+    {% block content %}
+    {% endblock %}
+
+</body>
+</html>
+```
+
+```html
+<!-- post_list.html -->
+
+{% extends "blog/base.html" %}
+
+{% block title %}
+Posts
+{% endblock %}
+
+{% block content %}
+
+<h1>Posts</h1>
+
+{% for post in posts %}
+    <h2>{{ post.title }}</h2>
+{% endfor %}
+
+{% endblock %}
+```
+
+### Include another template
+
+```html
+{% include "blog/card.html" %}
+```
+
+### Static files
+
+```text
+blog/
+└── static/
+    └── blog/
+        └── style.css
+```
+
+```html
+{% load static %}
+
+<link rel="stylesheet" href="{% static 'blog/style.css' %}">
+```
+
+## 11. Static files and media files
+
+> Static files are application assets; media files are uploaded by users.
+
+### Settings
+
+```python
+# settings.py
+
+STATIC_URL = "static/"
+
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+STATICFILES_DIRS = [
+    BASE_DIR / "static"
+]
+
+MEDIA_URL = "media/"
+
+MEDIA_ROOT = BASE_DIR / "media"
+```
+
+### Image model
+
+```python
+class Product(models.Model):
+    name = models.CharField(max_length=100)
+    image = models.ImageField(
+        upload_to="products/",
+        blank=True,
+        null=True
+    )
+```
+
+Install Pillow:
+
+```bash
+pip install Pillow
+```
+
+### Development media URLs
+
+```python
+# mysite/urls.py
+
+from django.conf import settings
+from django.conf.urls.static import static
+
+urlpatterns = [
+    # Other URLs
+]
+
+if settings.DEBUG:
+    urlpatterns += static(
+        settings.MEDIA_URL,
+        document_root=settings.MEDIA_ROOT
+    )
+```
+
+### Upload files
+
+```python
+def upload(request):
+    if request.method == "POST":
+        uploaded_file = request.FILES.get("file")
+
+        if uploaded_file:
+            # Validate and save using a model or storage backend.
+            pass
+```
+
+### Template upload form
+
+```html
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <input type="file" name="file">
+    <button type="submit">Upload</button>
+</form>
+```
+
+## 12. Django Forms
+
+> Forms validate user input and convert it into cleaned Python data.
+
+### Regular Form
+
+```python
+from django import forms
+
+class ContactForm(forms.Form):
+
+    name = forms.CharField(max_length=100)
+
+    email = forms.EmailField()
+
+    message = forms.CharField(
+        widget=forms.Textarea
+    )
+
+    age = forms.IntegerField(min_value=18)
+```
+
+### Validate form
+
+```python
+def contact(request):
+
+    if request.method == "POST":
+        form = ContactForm(request.POST)
+
+        if form.is_valid():
+            name = form.cleaned_data["name"]
+            email = form.cleaned_data["email"]
+            message = form.cleaned_data["message"]
+
+            # Process data
+
+            return redirect("blog:home")
+
+    else:
+        form = ContactForm()
+
+    return render(
+        request,
+        "contact.html",
+        {"form": form}
+    )
+```
+
+### ModelForm
+
+```python
+from django import forms
+
+class PostForm(forms.ModelForm):
+
+    class Meta:
+        model = Post
+        fields = ["title", "body", "image"]
+
+        widgets = {
+            "body": forms.Textarea(
+                attrs={"rows": 5}
+            )
+        }
+```
+
+### Custom field validation
+
+```python
+def clean_title(self):
+    title = self.cleaned_data["title"]
+
+    if len(title) < 3:
+        raise forms.ValidationError("Too short")
+
+    return title
+```
+
+### Object-level validation
+
+```python
+def clean(self):
+    cleaned_data = super().clean()
+
+    title = cleaned_data.get("title")
+    body = cleaned_data.get("body")
+
+    if title and body and title == body:
+        raise forms.ValidationError(
+            "Title and body must be different."
+        )
+
+    return cleaned_data
+```
+
+### Save ModelForm
+
+```python
+form = PostForm(request.POST, request.FILES)
+
+if form.is_valid():
+    post = form.save(commit=False)
+    post.author = request.user
+    post.save()
+    form.save_m2m()
+```
+
+### Template
+
+```html
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    {{ form.as_p }}
+
+    <button type="submit">Save</button>
+</form>
+```
+
+## 13. Django Admin
+
+> Django Admin provides a ready-made administrative dashboard.
+
+```bash
+python manage.py createsuperuser
+```
+
+```python
+# blog/admin.py
+
+from django.contrib import admin
+from .models import Post
+
+@admin.register(Post)
+class PostAdmin(admin.ModelAdmin):
+
+    list_display = [
+        "title",
+        "author",
+        "live",
+        "created"
+    ]
+
+    list_filter = ["live", "created"]
+
+    search_fields = ["title", "body"]
+
+    ordering = ["-created"]
+
+    list_per_page = 25
+
+    readonly_fields = ["created", "updated"]
+
+    prepopulated_fields = {
+        "slug": ["title"]
+    }
+
+    list_editable = ["live"]
+
+    date_hierarchy = "created"
+```
+
+### Register simply
+
+```python
+admin.site.register(Post)
+```
+
+### Custom admin action
+
+```python
+@admin.action(description="Publish selected posts")
+def publish_posts(modeladmin, request, queryset):
+    queryset.update(live=True)
+
+@admin.register(Post)
+class PostAdmin(admin.ModelAdmin):
+    actions = [publish_posts]
+```
+
+### Admin permissions
+
+```python
+class PostAdmin(admin.ModelAdmin):
+
+    def has_delete_permission(self, request, obj=None):
+        return request.user.is_superuser
+```
+
+# PART 3 — AUTHENTICATION AND DJANGO FEATURES
+
+## 14. Custom User Model
+
+> A custom user model should be chosen before the first production migration. It is much harder to change later.
+
+```python
+# accounts/models.py
+
+from django.contrib.auth.models import AbstractUser
+
+class User(AbstractUser):
+    phone = models.CharField(
+        max_length=20,
+        blank=True
+    )
+```
+
+### settings.py
+
+```python
+AUTH_USER_MODEL = "accounts.User"
+```
+
+### Reference the user model
+
+```python
+from django.conf import settings
+
+user = models.ForeignKey(
+    settings.AUTH_USER_MODEL,
+    on_delete=models.CASCADE
+)
+```
+
+For existing projects already migrated with Django's default user, plan a careful migration before changing the user model.
+
+## 15. Authentication
+
+> Authentication identifies the user. Authorization determines what that user can access.
+
+### Create user
+
+```python
+from django.contrib.auth import get_user_model
+
+User = get_user_model()
+
+user = User.objects.create_user(
+    username="ram",
+    email="ram@example.com",
+    password="strong-password"
+)
+```
+
+### Authenticate
+
+```python
+from django.contrib.auth import authenticate
+
+user = authenticate(
+    request,
+    username="ram",
+    password="strong-password"
+)
+
+if user is not None:
+    print("Valid user")
+```
+
+### Login and logout
+
+```python
+from django.contrib.auth import login, logout
+
+def login_view(request):
+    if request.method == "POST":
+        username = request.POST.get("username")
+        password = request.POST.get("password")
+
+        user = authenticate(
+            request,
+            username=username,
+            password=password
+        )
+
+        if user:
+            login(request, user)
+            return redirect("blog:home")
+
+    return render(request, "login.html")
+
+def logout_view(request):
+    if request.method == "POST":
+        logout(request)
+
+    return redirect("blog:home")
+```
+
+### Protect a function-based view
+
+```python
+from django.contrib.auth.decorators import login_required
+
+@login_required
+def dashboard(request):
+    return render(request, "dashboard.html")
+```
+
+### Protect a class-based view
+
+```python
+from django.contrib.auth.mixins import LoginRequiredMixin
+
+class Dashboard(LoginRequiredMixin, ListView):
+    model = Post
+```
+
+### Built-in authentication URLs
+
+```python
+path(
+    "accounts/",
+    include("django.contrib.auth.urls")
+)
+```
+
+Provides login, logout, password change and password reset routes. Supply the required templates and configuration.
+
+### Password validation
+
+```python
+AUTH_PASSWORD_VALIDATORS = [
+    {
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"
+    },
+]
+```
+
+## 16. Permissions and groups
+
+> Permissions control what a user can do.
+
+### Built-in permissions
+
+Django creates model permissions:
+
+```python
+user.has_perm("blog.add_post")
+user.has_perm("blog.change_post")
+user.has_perm("blog.delete_post")
+user.has_perm("blog.view_post")
+```
+
+### Check permissions
+
+```python
+from django.contrib.auth.decorators import permission_required
+
+@permission_required("blog.add_post", raise_exception=True)
+def create_post(request):
+    ...
+```
+
+### Groups
+
+```python
+from django.contrib.auth.models import Group
+
+editors, created = Group.objects.get_or_create(
+    name="Editors"
+)
+
+user.groups.add(editors)
+```
+
+### Check group
+
+```python
+if user.groups.filter(name="Editors").exists():
+    print("User is an editor")
+```
+
+### Custom permissions
+
+```python
+class Post(models.Model):
+    title = models.CharField(max_length=200)
+
+    class Meta:
+        permissions = [
+            ("publish_post", "Can publish post"),
+            ("feature_post", "Can feature post"),
+        ]
+```
+
+## 17. Middleware
+
+> Middleware processes requests before views and responses after views.
+
+### Create custom middleware
+
+```python
+# blog/middleware.py
+
+class AppHeaderMiddleware:
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+
+        # Before view
+        print("Request received")
+
+        response = self.get_response(request)
+
+        # After view
+        response["X-App"] = "Django"
+
+        return response
+```
+
+### Register middleware
+
+```python
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+
+    "blog.middleware.AppHeaderMiddleware",
+]
+```
+
+Middleware order matters. For example, authentication middleware requires session middleware to run first.
+
+## 18. Sessions
+
+> Sessions store user-specific information on the server between requests.
+
+```python
+# Save
+request.session["cart"] = [1, 2, 3]
+
+# Read
+cart = request.session.get("cart", [])
+
+# Update
+request.session["cart"].append(4)
+request.session.modified = True
+
+# Delete one value
+del request.session["cart"]
+
+# Clear session
+request.session.flush()
+```
+
+### Session settings
+
+```python
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 7
+SESSION_SAVE_EVERY_REQUEST = False
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+```
+
+## 19. Messages framework
+
+> Messages display temporary notifications after an action.
+
+```python
+from django.contrib import messages
+
+messages.success(request, "Saved successfully")
+messages.error(request, "Something went wrong")
+messages.warning(request, "Check your information")
+messages.info(request, "Welcome")
+```
+
+### Template
+
+```html
+{% if messages %}
+    {% for message in messages %}
+        <div class="{{ message.tags }}">
+            {{ message }}
+        </div>
+    {% endfor %}
+{% endif %}
+```
+
+## 20. Signals
+
+> Signals let code react when certain Django events happen.
+
+### post_save
+
+```python
+# accounts/signals.py
+
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+from django.conf import settings
+
+@receiver(post_save, sender=settings.AUTH_USER_MODEL)
+def user_saved(sender, instance, created, **kwargs):
+
+    if created:
+        print("New user created")
+```
+
+### Profile creation
+
+```python
+@receiver(post_save, sender=User)
+def create_profile(sender, instance, created, **kwargs):
+
+    if created:
+        Profile.objects.create(user=instance)
+
+@receiver(post_save, sender=User)
+def save_profile(sender, instance, **kwargs):
+
+    if hasattr(instance, "profile"):
+        instance.profile.save()
+```
+
+### Register signals
+
+```python
+# accounts/apps.py
+
+from django.apps import AppConfig
+
+class AccountsConfig(AppConfig):
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "accounts"
+
+    def ready(self):
+        import accounts.signals
+```
+
+### Other signals
+
+```python
+pre_save
+post_save
+pre_delete
+post_delete
+m2m_changed
+```
+
+Use signals sparingly. For important business logic, explicit service functions are often easier to understand, test and maintain.
+
+# PART 4 — DJANGO REST FRAMEWORK
+
+## 21. Install DRF
+
+> Django REST Framework turns Django into a powerful JSON API backend for Next.js, Flutter, mobile apps and other clients.
+
+```bash
+pip install djangorestframework
+pip install django-filter
+pip install djangorestframework-simplejwt
+pip install django-cors-headers
+```
+
+### settings.py
+
+```python
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+
+    "rest_framework",
+    "django_filters",
+    "corsheaders",
+
+    "accounts",
+    "blog",
+]
+```
+
+### CORS middleware
+
+```python
+MIDDLEWARE = [
+    "corsheaders.middleware.CorsMiddleware",
+
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+]
+```
+
+### CORS settings
+
+```python
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:3000",
+    "https://example.vercel.app",
+]
+```
+
+CORS controls which browser origins can read responses. It is not authentication or authorization.
+
+## 22. Serializers
+
+> Serializers convert Django model objects to JSON-compatible data and validate incoming JSON.
+
+### ModelSerializer
+
+```python
+# blog/serializers.py
+
+from rest_framework import serializers
+from .models import Post
+
+class PostSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Post
+
+        fields = [
+            "id",
+            "title",
+            "body",
+            "created"
+        ]
+
+        read_only_fields = [
+            "id",
+            "created"
+        ]
+```
+
+### Serialize one object
+
+```python
+post = Post.objects.get(pk=1)
+
+serializer = PostSerializer(post)
+
+serializer.data
+```
+
+### Serialize multiple objects
+
+```python
+posts = Post.objects.all()
+
+serializer = PostSerializer(
+    posts,
+    many=True
+)
+
+serializer.data
+```
+
+### Validate incoming data
+
+```python
+serializer = PostSerializer(data=request.data)
+
+if serializer.is_valid():
+    serializer.save()
+else:
+    print(serializer.errors)
+```
+
+### Save updated object
+
+```python
+serializer = PostSerializer(
+    post,
+    data=request.data
+)
+
+if serializer.is_valid():
+    serializer.save()
+```
+
+### Partial update
+
+```python
+serializer = PostSerializer(
+    post,
+    data=request.data,
+    partial=True
+)
+```
+
+### Custom field validation
+
+```python
+class PostSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Post
+        fields = "__all__"
+
+    def validate_title(self, value):
+
+        if len(value.strip()) < 3:
+            raise serializers.ValidationError(
+                "Title must contain at least 3 characters."
+            )
+
+        return value.strip()
+```
+
+### Object-level validation
+
+```python
+def validate(self, data):
+
+    title = data.get("title")
+
+    body = data.get("body")
+
+    if title and body and title == body:
+        raise serializers.ValidationError(
+            "Title and body must be different."
+        )
+
+    return data
+```
+
+### Read-only and write-only fields
+
+```python
+class UserSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = User
+
+        fields = [
+            "id",
+            "username",
+            "password"
+        ]
+
+        extra_kwargs = {
+            "password": {
+                "write_only": True
+            }
+        }
+```
+
+### Hash passwords
+
+```python
+def create(self, validated_data):
+
+    return User.objects.create_user(
+        **validated_data
+    )
+```
+
+### SerializerMethodField
+
+```python
+class ProductSerializer(serializers.ModelSerializer):
+
+    total_value = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Product
+
+        fields = [
+            "id",
+            "name",
+            "price",
+            "quantity",
+            "total_value"
+        ]
+
+    def get_total_value(self, obj):
+
+        return obj.price * obj.quantity
+```
+
+### Nested serializers
+
+```python
+class UserSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = User
+        fields = ["id", "username"]
+
+class PostSerializer(serializers.ModelSerializer):
+
+    author = UserSerializer(read_only=True)
+
+    class Meta:
+        model = Post
+        fields = "__all__"
+```
+
+### Serializer context
+
+```python
+serializer = PostSerializer(
+    post,
+    context={"request": request}
+)
+```
+
+Inside serializer:
+
+```python
+request = self.context.get("request")
+```
+
+### Assign logged-in user
+
+```python
+serializer = PostSerializer(data=request.data)
+
+if serializer.is_valid():
+    serializer.save(author=request.user)
+```
+
+Never trust a frontend-supplied owner ID to determine who owns a private record.
+
+### source
+
+```python
+class PostSerializer(serializers.ModelSerializer):
+
+    username = serializers.CharField(
+        source="author.username",
+        read_only=True
+    )
+
+    class Meta:
+        model = Post
+        fields = ["id", "title", "username"]
+```
+
+## 23. Function-based API views
+
+> `@api_view` converts a normal Django function into a DRF API view.
+
+```python
+# blog/api_views.py
+
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
+
+from .models import Post
+from .serializers import PostSerializer
+
+@api_view(["GET"])
+def post_list(request):
+
+    posts = Post.objects.all()
+
+    serializer = PostSerializer(
+        posts,
+        many=True
+    )
+
+    return Response(serializer.data)
+```
+
+### POST
+
+```python
+@api_view(["POST"])
+def post_create(request):
+
+    serializer = PostSerializer(
+        data=request.data
+    )
+
+    if serializer.is_valid():
+
+        serializer.save(author=request.user)
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_201_CREATED
+        )
+
+    return Response(
+        serializer.errors,
+        status=status.HTTP_400_BAD_REQUEST
+    )
+```
+
+## 24. Complete CRUD API
+
+> CRUD means Create, Read, Update and Delete.
+
+### List and create
+
+```python
+@api_view(["GET", "POST"])
+def posts(request):
+
+    if request.method == "GET":
+
+        queryset = Post.objects.all()
+
+        serializer = PostSerializer(
+            queryset,
+            many=True
+        )
+
+        return Response(serializer.data)
+
+    if request.method == "POST":
+
+        serializer = PostSerializer(
+            data=request.data
+        )
+
+        if serializer.is_valid():
+
+            serializer.save(author=request.user)
+
+            return Response(
+                serializer.data,
+                status=status.HTTP_201_CREATED
+            )
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
+```
+
+### Retrieve, update and delete
+
+```python
+@api_view(["GET", "PUT", "PATCH", "DELETE"])
+def post_detail(request, pk):
+
+    post = get_object_or_404(
+        Post,
+        pk=pk,
+        author=request.user
+    )
+
+    if request.method == "GET":
+
+        serializer = PostSerializer(post)
+
+        return Response(serializer.data)
+
+    if request.method in ["PUT", "PATCH"]:
+
+        serializer = PostSerializer(
+            post,
+            data=request.data,
+            partial=request.method == "PATCH"
+        )
+
+        if serializer.is_valid():
+
+            serializer.save()
+
+            return Response(serializer.data)
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    if request.method == "DELETE":
+
+        post.delete()
+
+        return Response(
+            status=status.HTTP_204_NO_CONTENT
+        )
+```
+
+The ownership filter ensures a user cannot retrieve or delete another user's post through this endpoint.
+
+## 25. APIView
+
+> APIView provides class-based request handling with DRF features.
+
+```python
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+
+class PostListAPI(APIView):
+
+    def get(self, request):
+
+        posts = Post.objects.filter(
+            author=request.user
+        )
+
+        serializer = PostSerializer(
+            posts,
+            many=True
+        )
+
+        return Response(serializer.data)
+
+    def post(self, request):
+
+        serializer = PostSerializer(
+            data=request.data
+        )
+
+        if serializer.is_valid():
+
+            serializer.save(author=request.user)
+
+            return Response(
+                serializer.data,
+                status=status.HTTP_201_CREATED
+            )
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
+```
+
+### URL
+
+```python
+path("api/posts/", PostListAPI.as_view())
+```
+
+## 26. Generic API views
+
+> Generic views provide ready-made CRUD behavior.
+
+```python
+from rest_framework.generics import (
+    ListAPIView,
+    CreateAPIView,
+    RetrieveAPIView,
+    UpdateAPIView,
+    DestroyAPIView,
+    ListCreateAPIView,
+    RetrieveUpdateDestroyAPIView
+)
+
+class PostList(ListAPIView):
+
+    serializer_class = PostSerializer
+
+    def get_queryset(self):
+        return Post.objects.filter(
+            author=self.request.user
+        )
+
+class PostCreate(CreateAPIView):
+
+    serializer_class = PostSerializer
+
+    def perform_create(self, serializer):
+        serializer.save(author=self.request.user)
+
+class PostDetail(RetrieveUpdateDestroyAPIView):
+
+    serializer_class = PostSerializer
+
+    def get_queryset(self):
+        return Post.objects.filter(
+            author=self.request.user
+        )
+```
+
+### Common generic views
+
+```python
+ListAPIView
+CreateAPIView
+RetrieveAPIView
+UpdateAPIView
+DestroyAPIView
+
+ListCreateAPIView
+RetrieveUpdateAPIView
+RetrieveDestroyAPIView
+RetrieveUpdateDestroyAPIView
+```
+
+### GenericAPIView methods
+
+```python
+get_queryset()
+get_object()
+get_serializer()
+get_serializer_class()
+perform_create(serializer)
+perform_update(serializer)
+perform_destroy(instance)
+```
+
+## 27. ViewSets and Routers
+
+> ViewSets group related API operations into one class. Routers automatically create URLs.
+
+```python
+from rest_framework import viewsets
+from rest_framework.permissions import IsAuthenticated
+
+class PostViewSet(viewsets.ModelViewSet):
+
+    serializer_class = PostSerializer
+
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+
+        return Post.objects.filter(
+            author=self.request.user
+        )
+
+    def perform_create(self, serializer):
+
+        serializer.save(
+            author=self.request.user
+        )
+```
+
+### Router
+
+```python
+from rest_framework.routers import DefaultRouter
+
+router = DefaultRouter()
+
+router.register(
+    "posts",
+    PostViewSet,
+    basename="post"
+)
+
+urlpatterns = [
+    path("api/", include(router.urls))
+]
+```
+
+### Generated endpoints
+
+```text
+GET     /api/posts/
+POST    /api/posts/
+
+GET     /api/posts/1/
+PUT     /api/posts/1/
+PATCH   /api/posts/1/
+DELETE  /api/posts/1/
+```
+
+### Add custom action
+
+```python
+from rest_framework.decorators import action
+
+class PostViewSet(viewsets.ModelViewSet):
+
+    queryset = Post.objects.all()
+
+    serializer_class = PostSerializer
+
+    @action(
+        detail=False,
+        methods=["get"]
+    )
+    def published(self, request):
+
+        posts = self.get_queryset().filter(live=True)
+
+        serializer = self.get_serializer(
+            posts,
+            many=True
+        )
+
+        return Response(serializer.data)
+```
+
+Endpoint:
+
+```text
+/api/posts/published/
+```
+
+## 28. Authentication in DRF
+
+> DRF authentication identifies the user making an API request.
+
+### Session authentication
+
+```python
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework.authentication.SessionAuthentication",
+    ]
+}
+```
+
+Useful for browser-based applications using Django sessions. Unsafe requests require CSRF protection.
+
+### Basic authentication
+
+```python
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework.authentication.BasicAuthentication",
+    ]
+}
+```
+
+Use only over HTTPS and generally not as the main authentication method for production applications.
+
+### JWT authentication
+
+Install:
+
+```bash
+pip install djangorestframework-simplejwt
+```
+
+### settings.py
+
+```python
+from datetime import timedelta
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ],
+
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+}
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+    "ROTATE_REFRESH_TOKENS": True,
+}
+```
+
+### JWT URLs
+
+```python
+from rest_framework_simplejwt.views import (
+    TokenObtainPairView,
+    TokenRefreshView
+)
+
+urlpatterns = [
+    path(
+        "api/token/",
+        TokenObtainPairView.as_view(),
+        name="token_obtain_pair"
+    ),
+
+    path(
+        "api/token/refresh/",
+        TokenRefreshView.as_view(),
+        name="token_refresh"
+    ),
+]
+```
+
+### Login request
+
+```http
+POST /api/token/
+Content-Type: application/json
+```
+
+```json
+{
+    "username": "ram",
+    "password": "strong-password"
+}
+```
+
+Response:
+
+```json
+{
+    "refresh": "REFRESH_TOKEN",
+    "access": "ACCESS_TOKEN"
+}
+```
+
+### Send token
+
+```http
+Authorization: Bearer ACCESS_TOKEN
+```
+
+### Next.js request
+
+```javascript
+const response = await fetch(
+    `${API_URL}/api/posts/`,
+    {
+        headers: {
+            Authorization: `Bearer ${accessToken}`
+        }
+    }
+);
+```
+
+### Refresh token
+
+```javascript
+const response = await fetch(
+    `${API_URL}/api/token/refresh/`,
+    {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            refresh: refreshToken
+        })
+    }
+);
+
+const data = await response.json();
+```
+
+### JWT logout / blacklist
+
+Enable blacklist app:
+
+```python
+INSTALLED_APPS = [
+    # Other apps
+    "rest_framework_simplejwt.token_blacklist",
+]
+```
+
+Run:
+
+```bash
+python manage.py migrate
+```
+
+Configure:
+
+```python
+SIMPLE_JWT = {
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+}
+```
+
+Blacklist endpoint:
+
+```python
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework import status
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def logout_api(request):
+
+    refresh_token = request.data.get("refresh")
+
+    if not refresh_token:
+        return Response(
+            {"detail": "Refresh token required"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    try:
+        token = RefreshToken(refresh_token)
+        token.blacklist()
+
+    except Exception:
+        return Response(
+            {"detail": "Invalid refresh token"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    return Response(
+        status=status.HTTP_205_RESET_CONTENT
+    )
+```
+
+Never store JWT secrets or private tokens in frontend source code. For browser applications, carefully consider secure HttpOnly cookie-based storage and CSRF protection instead of exposing long-lived refresh tokens to JavaScript.
+
+## 29. DRF permissions
+
+> Authentication answers who the user is; permissions answer whether the user may perform an action.
+
+### Built-in permissions
+
+```python
+from rest_framework.permissions import (
+    AllowAny,
+    IsAuthenticated,
+    IsAdminUser,
+    IsAuthenticatedOrReadOnly
+)
+```
+
+```python
+permission_classes = [IsAuthenticated]
+```
+
+### Allow public access
+
+```python
+permission_classes = [AllowAny]
+```
+
+### Authenticated read, public read-only
+
+```python
+permission_classes = [
+    IsAuthenticatedOrReadOnly
+]
+```
+
+### Custom permission
+
+```python
+# blog/permissions.py
+
+from rest_framework.permissions import BasePermission
+
+class IsAuthor(BasePermission):
+
+    def has_object_permission(
+        self,
+        request,
+        view,
+        obj
+    ):
+
+        return obj.author == request.user
+```
+
+Use:
+
+```python
+permission_classes = [
+    IsAuthenticated,
+    IsAuthor
+]
+```
+
+Object-level permissions do not automatically filter list querysets. Always filter list results separately.
+
+## 30. Filtering, searching and ordering
+
+> These features let API clients retrieve specific records without downloading everything.
+
+Install:
+
+```bash
+pip install django-filter
+```
+
+### settings.py
+
+```python
+INSTALLED_APPS = [
+    "django_filters",
+    "rest_framework",
+]
+
+REST_FRAMEWORK = {
+    "DEFAULT_FILTER_BACKENDS": [
+        "django_filters.rest_framework.DjangoFilterBackend",
+        "rest_framework.filters.SearchFilter",
+        "rest_framework.filters.OrderingFilter",
+    ]
+}
+```
+
+### Filtering
+
+```python
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.generics import ListAPIView
+
+class PostList(ListAPIView):
+
+    serializer_class = PostSerializer
+
+    queryset = Post.objects.all()
+
+    filter_backends = [DjangoFilterBackend]
+
+    filterset_fields = [
+        "live",
+        "author"
+    ]
+```
+
+Request:
+
+```text
+/api/posts/?live=true
+```
+
+For private user-owned data, don't expose arbitrary author filtering as a substitute for ownership restrictions. Filter by the authenticated user in `get_queryset()`.
+
+### Search
+
+```python
+from rest_framework.filters import SearchFilter
+
+class PostList(ListAPIView):
+
+    serializer_class = PostSerializer
+
+    queryset = Post.objects.all()
+
+    filter_backends = [SearchFilter]
+
+    search_fields = [
+        "title",
+        "body"
+    ]
+```
+
+Request:
+
+```text
+/api/posts/?search=django
+```
+
+### Search prefixes
+
+```python
+search_fields = [
+    "title",
+    "^title",   # starts with
+    "=title",   # exact
+    "@body",    # full-text search where supported
+    "$title",   # regular expression
+]
+```
+
+### Ordering
+
+```python
+from rest_framework.filters import OrderingFilter
+
+class PostList(ListAPIView):
+
+    serializer_class = PostSerializer
+
+    queryset = Post.objects.all()
+
+    filter_backends = [OrderingFilter]
+
+    ordering_fields = [
+        "created",
+        "title"
+    ]
+
+    ordering = ["-created"]
+```
+
+Request:
+
+```text
+/api/posts/?ordering=-created
+```
+
+## 31. Pagination
+
+> Pagination returns records in smaller groups instead of returning an entire database table.
+
+### Global page-number pagination
+
+```python
+REST_FRAMEWORK = {
+    "DEFAULT_PAGINATION_CLASS":
+        "rest_framework.pagination.PageNumberPagination",
+
+    "PAGE_SIZE": 25
+}
+```
+
+Request:
+
+```text
+/api/posts/?page=2
+```
+
+Response:
+
+```json
+{
+    "count": 100,
+    "next": "https://example.com/api/posts/?page=3",
+    "previous": "https://example.com/api/posts/",
+    "results": []
+}
+```
+
+### Custom pagination
+
+```python
+from rest_framework.pagination import PageNumberPagination
+
+class CustomPagination(PageNumberPagination):
+
+    page_size = 25
+
+    page_size_query_param = "page_size"
+
+    max_page_size = 100
+```
+
+Use:
+
+```python
+class PostList(ListAPIView):
+
+    serializer_class = PostSerializer
+
+    pagination_class = CustomPagination
+
+    def get_queryset(self):
+        return Post.objects.filter(
+            author=self.request.user
+        )
+```
+
+Request:
+
+```text
+/api/posts/?page=2&page_size=50
+```
+
+### Other pagination types
+
+```python
+PageNumberPagination
+LimitOffsetPagination
+CursorPagination
+```
+
+- PageNumberPagination: page 1, 2, 3.
+- LimitOffsetPagination: limit and offset.
+- CursorPagination: efficient sequential navigation for large datasets when ordering is stable.
+
+## 32. Complete filtered and paginated API
+
+> This is a practical combination of ownership, filtering, search, ordering and pagination.
+
+```python
+from rest_framework.generics import ListAPIView
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.filters import SearchFilter, OrderingFilter
+from django_filters.rest_framework import DjangoFilterBackend
+
+class MyPostList(ListAPIView):
+
+    serializer_class = PostSerializer
+
+    permission_classes = [IsAuthenticated]
+
+    filter_backends = [
+        DjangoFilterBackend,
+        SearchFilter,
+        OrderingFilter
+    ]
+
+    filterset_fields = ["live"]
+
+    search_fields = ["title", "body"]
+
+    ordering_fields = ["created", "title"]
+
+    ordering = ["-created"]
+
+    def get_queryset(self):
+
+        return (
+            Post.objects
+            .filter(author=self.request.user)
+            .select_related("author")
+        )
+```
+
+Example:
+
+```text
+/api/posts/?live=true&search=django&ordering=-created&page=2
+```
+
+## 33. File uploads in DRF
+
+> DRF can receive uploaded images and files from Next.js or Flutter.
+
+### Serializer
+
+```python
+class ProductSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Product
+        fields = ["id", "name", "image"]
+```
+
+### View
+
+```python
+from rest_framework.parsers import MultiPartParser, FormParser
+
+class ProductUpload(APIView):
+
+    parser_classes = [
+        MultiPartParser,
+        FormParser
+    ]
+
+    def post(self, request):
+
+        serializer = ProductSerializer(
+            data=request.data
+        )
+
+        if serializer.is_valid():
+
+            serializer.save()
+
+            return Response(
+                serializer.data,
+                status=201
+            )
+
+        return Response(
+            serializer.errors,
+            status=400
+        )
+```
+
+### Next.js upload
+
+```javascript
+const formData = new FormData();
+
+formData.append("name", "Product");
+formData.append("image", file);
+
+const response = await fetch(
+    `${API_URL}/api/products/upload/`,
+    {
+        method: "POST",
+        headers: {
+            Authorization: `Bearer ${accessToken}`
+        },
+        body: formData
+    }
+);
+```
+
+Do not manually set the multipart Content-Type header in browser fetch; the browser must add the boundary.
+
+Validate file size, type and content on the server. Use appropriate storage for production uploads.
+
+## 34. Nested serializers and writable relationships
+
+> Nested serializers display related objects. Creating or updating nested objects requires explicit logic.
+
+### Read-only nested data
+
+```python
+class CommentSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Comment
+        fields = ["id", "body"]
+
+class PostSerializer(serializers.ModelSerializer):
+
+    comments = CommentSerializer(
+        many=True,
+        read_only=True
+    )
+
+    class Meta:
+        model = Post
+        fields = [
+            "id",
+            "title",
+            "comments"
+        ]
+```
+
+### Writable foreign key
+
+```python
+class CommentSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Comment
+        fields = ["id", "post", "body"]
+```
+
+For safer ownership, validate that the selected parent belongs to the current user, or assign the parent in the view.
+
+### Explicit nested creation
+
+```python
+class CommentSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Comment
+        fields = ["body"]
+
+class PostSerializer(serializers.ModelSerializer):
+
+    comments = CommentSerializer(
+        many=True,
+        required=False
+    )
+
+    class Meta:
+        model = Post
+        fields = ["id", "title", "comments"]
+
+    def create(self, validated_data):
+
+        comments_data = validated_data.pop(
+            "comments",
+            []
+        )
+
+        post = Post.objects.create(**validated_data)
+
+        for comment_data in comments_data:
+            Comment.objects.create(
+                post=post,
+                **comment_data
+            )
+
+        return post
+```
+
+## 35. API versioning
+
+> API versioning allows you to change an API without immediately breaking older clients.
+
+```python
+REST_FRAMEWORK = {
+    "DEFAULT_VERSIONING_CLASS":
+        "rest_framework.versioning.NamespaceVersioning",
+
+    "DEFAULT_VERSION": "v1"
+}
+```
+
+### URLs
+
+```python
+urlpatterns = [
+    path("api/v1/", include("api.v1.urls")),
+    path("api/v2/", include("api.v2.urls")),
+]
+```
+
+Other DRF options include:
+
+```python
+URLPathVersioning
+NamespaceVersioning
+AcceptHeaderVersioning
+```
+
+## 36. Throttling and rate limiting
+
+> Throttling limits how frequently users can access an API.
+
+### Global settings
+
+```python
+REST_FRAMEWORK = {
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ],
+
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": "20/hour",
+        "user": "1000/hour",
+    }
+}
+```
+
+### Custom throttle
+
+```python
+from rest_framework.throttling import UserRateThrottle
+
+class LoginThrottle(UserRateThrottle):
+
+    scope = "login"
+```
+
+### Configure rate
+
+```python
+REST_FRAMEWORK = {
+    "DEFAULT_THROTTLE_RATES": {
+        "login": "5/minute"
+    }
+}
+```
+
+Use on a view:
+
+```python
+throttle_classes = [LoginThrottle]
+```
+
+Throttling is not a complete DDoS defense or brute-force security system. Use infrastructure-level protections too.
+
+## 37. API exception handling
+
+> DRF converts many API errors into structured HTTP responses.
+
+```python
+from rest_framework.exceptions import (
+    ValidationError,
+    NotFound,
+    PermissionDenied,
+    AuthenticationFailed
+)
+```
+
+### Raise validation error
+
+```python
+raise ValidationError({
+    "email": "Invalid email"
+})
+```
+
+### Custom exception handler
+
+```python
+# api/exceptions.py
+
+from rest_framework.views import exception_handler
+
+def custom_exception_handler(exc, context):
+
+    response = exception_handler(exc, context)
+
+    if response is not None:
+
+        response.data = {
+            "success": False,
+            "errors": response.data
+        }
+
+    return response
+```
+
+Configure:
+
+```python
+REST_FRAMEWORK = {
+    "EXCEPTION_HANDLER": "api.exceptions.custom_exception_handler"
+}
+```
+
+## 38. API documentation
+
+> API documentation describes endpoints, request bodies, responses and authentication.
+
+A commonly used package is drf-spectacular.
+
+```bash
+pip install drf-spectacular
+```
+
+### settings.py
+
+```python
+INSTALLED_APPS = [
+    "drf_spectacular",
+]
+
+REST_FRAMEWORK = {
+    "DEFAULT_SCHEMA_CLASS":
+        "drf_spectacular.openapi.AutoSchema"
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "My API",
+    "DESCRIPTION": "Django REST API documentation",
+    "VERSION": "1.0.0",
+}
+```
+
+### URLs
+
+```python
+from drf_spectacular.views import (
+    SpectacularAPIView,
+    SpectacularSwaggerView
+)
+
+urlpatterns = [
+    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+
+    path(
+        "api/docs/",
+        SpectacularSwaggerView.as_view(url_name="schema"),
+        name="swagger-ui"
+    ),
+]
+```
+
+# PART 5 — TESTING AND QUALITY
+
+## 39. Django testing
+
+> Automated tests verify that your application behaves correctly.
+
+### TestCase
+
+```python
+# blog/tests.py
+
+from django.test import TestCase
+from django.urls import reverse
+from django.contrib.auth import get_user_model
+
+from .models import Post
+
+User = get_user_model()
+
+class PostTests(TestCase):
+
+    def setUp(self):
+
+        self.user = User.objects.create_user(
+            username="ram",
+            password="password123"
+        )
+
+        self.post = Post.objects.create(
+            title="Django",
+            body="Tutorial",
+            author=self.user
+        )
+
+    def test_post_creation(self):
+
+        self.assertEqual(
+            self.post.title,
+            "Django"
+        )
+
+    def test_post_count(self):
+
+        self.assertEqual(
+            Post.objects.count(),
+            1
+        )
+```
+
+### Test views
+
+```python
+def test_home_page(self):
+
+    response = self.client.get(
+        reverse("blog:home")
+    )
+
+    self.assertEqual(
+        response.status_code,
+        200
+    )
+```
+
+### Test login
+
+```python
+def test_login(self):
+
+    response = self.client.post(
+        "/accounts/login/",
+        {
+            "username": "ram",
+            "password": "password123"
+        }
+    )
+
+    self.assertEqual(
+        response.status_code,
+        302
+    )
+```
+
+### Test authenticated page
+
+```python
+def test_dashboard(self):
+
+    self.client.force_login(self.user)
+
+    response = self.client.get("/dashboard/")
+
+    self.assertEqual(response.status_code, 200)
+```
+
+## 40. DRF API testing
+
+> DRF provides APIClient for testing API requests.
+
+```python
+from rest_framework.test import APITestCase
+from rest_framework import status
+from django.urls import reverse
+
+class PostAPITests(APITestCase):
+
+    def setUp(self):
+
+        self.user = User.objects.create_user(
+            username="ram",
+            password="password123"
+        )
+
+        self.client.force_authenticate(
+            user=self.user
+        )
+
+    def test_create_post(self):
+
+        response = self.client.post(
+            "/api/posts/",
+            {
+                "title": "Django",
+                "body": "Tutorial"
+            },
+            format="json"
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_201_CREATED
+        )
+
+    def test_list_posts(self):
+
+        response = self.client.get(
+            "/api/posts/"
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK
+        )
+```
+
+### Test unauthenticated access
+
+```python
+def test_requires_authentication(self):
+
+    self.client.force_authenticate(user=None)
+
+    response = self.client.get("/api/private/")
+
+    self.assertIn(
+        response.status_code,
+        [401, 403]
+    )
+```
+
+The exact response depends on the authentication classes configured.
+
+### Run tests
+
+```bash
+python manage.py test
+python manage.py test blog
+python manage.py test accounts
+python manage.py test --verbosity 2
+```
+
+## 41. Debugging and logging
+
+> Logging records application events and errors for debugging and monitoring.
+
+### Python logging
+
+```python
+import logging
+
+logger = logging.getLogger(__name__)
+
+def my_view(request):
+
+    logger.info("View accessed")
+
+    try:
+        # Application logic
+        pass
+
+    except Exception:
+        logger.exception("Unexpected error")
+        raise
+```
+
+### settings.py
+
+```python
+LOGGING = {
+    "version": 1,
+
+    "disable_existing_loggers": False,
+
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler"
+        }
+    },
+
+    "loggers": {
+        "django": {
+            "handlers": ["console"],
+            "level": "INFO"
+        }
+    }
+}
+```
+
+### Debug commands
+
+```bash
+python manage.py check
+python manage.py check --deploy
+python manage.py showmigrations
+python manage.py diffsettings
+python manage.py sqlmigrate blog 0001
+```
+
+# PART 6 — PERFORMANCE AND ADVANCED DJANGO
+
+## 42. Database optimization
+
+> Efficient queries reduce database load and improve API response times.
+
+### Avoid N+1 queries
+
+Bad:
+
+```python
+posts = Post.objects.all()
+
+for post in posts:
+    print(post.author.username)
+```
+
+Better:
+
+```python
+posts = Post.objects.select_related("author")
+
+for post in posts:
+    print(post.author.username)
+```
+
+### Optimize many-to-many data
+
+```python
+posts = Post.objects.prefetch_related("tags")
+```
+
+### Load only required columns
+
+```python
+Post.objects.only("id", "title")
+Post.objects.defer("body")
+```
+
+### Use values
+
+```python
+Post.objects.values(
+    "id",
+    "title"
+)
+```
+
+### Count in database
+
+```python
+Post.objects.count()
+```
+
+Avoid loading all objects just to count them:
+
+```python
+# Avoid for large querysets
+len(Post.objects.all())
+```
+
+### Add indexes
+
+```python
+class Post(models.Model):
+
+    title = models.CharField(max_length=200)
+
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["created"]),
+            models.Index(fields=["title", "created"])
+        ]
+```
+
+Add indexes based on real query patterns. Indexes also increase storage and write costs.
+
+### Inspect queries
+
+```python
+print(queryset.explain())
+```
+
+## 43. Caching
+
+> Caching stores frequently used results temporarily to reduce repeated work.
+
+### Local-memory cache for development
+
+```python
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "unique-cache"
+    }
+}
+```
+
+### Redis cache
+
+Install an appropriate Redis cache backend, for example:
+
+```bash
+pip install django-redis
+```
+
+Configure:
+
+```python
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": "redis://127.0.0.1:6379/1",
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient"
+        }
+    }
+}
+```
+
+### Cache API
+
+```python
+from django.core.cache import cache
+
+cache.set("homepage", "Hello", 60)
+
+value = cache.get("homepage")
+
+cache.delete("homepage")
+
+cache.clear()
+```
+
+### Cache a function
+
+```python
+from django.views.decorators.cache import cache_page
+
+@cache_page(60 * 5)
+def homepage(request):
+    ...
+```
+
+### Cache with a custom key
+
+```python
+def get_dashboard(user_id):
+
+    key = f"dashboard:{user_id}"
+
+    data = cache.get(key)
+
+    if data is None:
+
+        data = {
+            "total_posts": Post.objects.filter(
+                author_id=user_id
+            ).count()
+        }
+
+        cache.set(key, data, 300)
+
+    return data
+```
+
+Remember to invalidate or refresh cached data when its underlying records change. Never accidentally share private user data through a common cache key.
+
+## 44. Asynchronous Django
+
+> Async views can handle asynchronous I/O operations. They are useful when working with compatible async services.
+
+### Async view
+
+```python
+async def homepage(request):
+
+    return HttpResponse("Hello from async Django")
+```
+
+### Async HTTP request
+
+```python
+import httpx
+
+async def external_api(request):
+
+    async with httpx.AsyncClient() as client:
+
+        response = await client.get(
+            "https://example.com/api/"
+        )
+
+    return JsonResponse(response.json())
+```
+
+### Important
+
+```python
+async def my_view(request):
+    ...
+
+def normal_view(request):
+    ...
+```
+
+Async views do not automatically make synchronous database operations faster. Use async-compatible interfaces where supported and understand Django's sync/async boundaries.
+
+## 45. Email
+
+> Django provides an email API for notifications, verification and password reset workflows.
+
+### Settings
+
+```python
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+
+EMAIL_HOST = "smtp.example.com"
+
+EMAIL_PORT = 587
+
+EMAIL_USE_TLS = True
+
+EMAIL_HOST_USER = "your-email@example.com"
+
+EMAIL_HOST_PASSWORD = os.environ["EMAIL_PASSWORD"]
+
+DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
+```
+
+### Send email
+
+```python
+from django.core.mail import send_mail
+
+send_mail(
+    subject="Welcome",
+    message="Welcome to our website",
+    from_email=None,
+    recipient_list=["user@example.com"],
+    fail_silently=False
+)
+```
+
+### Send HTML email
+
+```python
+from django.core.mail import EmailMultiAlternatives
+
+email = EmailMultiAlternatives(
+    subject="Welcome",
+    body="Plain text version",
+    to=["user@example.com"]
+)
+
+email.attach_alternative(
+    "<h1>Welcome!</h1>",
+    "text/html"
+)
+
+email.send()
+```
+
+Never hardcode email passwords in source code.
+
+## 46. Background tasks
+
+> Background tasks execute work outside the normal web request cycle.
+
+Examples:
+
+- Sending emails
+- Generating reports
+- Processing uploads
+- Scheduled maintenance
+- External API synchronization
+
+A production application commonly uses a task queue such as Celery with Redis or another supported broker.
+
+### Celery installation
+
+```bash
+pip install celery redis
+```
+
+### Project structure
+
+```text
+mysite/
+    __init__.py
+    celery.py
+    settings.py
+```
+
+### celery.py
+
+```python
+import os
+
+from celery import Celery
+
+os.environ.setdefault(
+    "DJANGO_SETTINGS_MODULE",
+    "mysite.settings"
+)
+
+app = Celery("mysite")
+
+app.config_from_object(
+    "django.conf:settings",
+    namespace="CELERY"
+)
+
+app.autodiscover_tasks()
+```
+
+### __init__.py
+
+```python
+from .celery import app as celery_app
+
+__all__ = ("celery_app",)
+```
+
+### settings.py
+
+```python
+CELERY_BROKER_URL = "redis://localhost:6379/0"
+
+CELERY_RESULT_BACKEND = "redis://localhost:6379/0"
+```
+
+### tasks.py
+
+```python
+from celery import shared_task
+
+@shared_task
+def send_notification(user_id):
+
+    # Perform background work here
+    return f"Notification for {user_id}"
+```
+
+### Call task
+
+```python
+send_notification.delay(1)
+```
+
+### Start worker
+
+```bash
+celery -A mysite worker --loglevel=info
+```
+
+### Scheduled tasks
+
+Celery Beat can schedule recurring tasks. The worker and scheduler must both be deployed and monitored.
+
+## 47. Custom management commands
+
+> Management commands let you create your own terminal commands.
+
+### Structure
+
+```text
+blog/
+└── management/
+    └── commands/
+        ├── __init__.py
+        └── hello.py
+```
+
+### hello.py
+
+```python
+from django.core.management.base import BaseCommand
+
+class Command(BaseCommand):
+
+    help = "Print a welcome message"
+
+    def handle(self, *args, **options):
+
+        self.stdout.write(
+            self.style.SUCCESS("Hello Django")
+        )
+```
+
+Run:
+
+```bash
+python manage.py hello
+```
+
+### Command with arguments
+
+```python
+class Command(BaseCommand):
+
+    def add_arguments(self, parser):
+
+        parser.add_argument(
+            "--name",
+            type=str,
+            default="Django"
+        )
+
+    def handle(self, *args, **options):
+
+        name = options["name"]
+
+        self.stdout.write(f"Hello {name}")
+```
+
+Run:
+
+```bash
+python manage.py hello --name Ram
+```
+
+# PART 7 — SECURITY AND PRODUCTION
+
+## 48. Django security essentials
+
+> Security must be enforced by the backend. Hiding a button in the frontend does not protect an API.
+
+### CSRF protection
+
+```html
+<form method="post">
+    {% csrf_token %}
+    <button type="submit">Save</button>
+</form>
+```
+
+For session-authenticated browser APIs, configure CSRF correctly. JWT authentication does not automatically require Django's CSRF token when using an Authorization header, but cookie-based authentication needs CSRF protection.
+
+### SQL injection protection
+
+Use ORM:
+
+```python
+Post.objects.filter(
+    title=request.GET.get("title")
+)
+```
+
+Avoid building raw SQL using string interpolation:
+
+```python
+# Dangerous
+query = f"SELECT * FROM blog_post WHERE title='{title}'"
+```
+
+If raw SQL is necessary, use parameterized queries.
+
+### XSS protection
+
+Django templates escape variables by default:
+
+```html
+{{ user_input }}
+```
+
+Avoid marking untrusted content safe:
+
+```html
+{{ user_input|safe }}
+```
+
+### Clickjacking protection
+
+Django includes clickjacking protection middleware. Configure appropriate frame policies for your application.
+
+### HTTPS and cookies
+
+```python
+SECURE_SSL_REDIRECT = True
+
+SESSION_COOKIE_SECURE = True
+
+CSRF_COOKIE_SECURE = True
+
+SESSION_COOKIE_HTTPONLY = True
+
+CSRF_COOKIE_SAMESITE = "Lax"
+```
+
+Enable secure settings only after confirming your production proxy and HTTPS setup. Configure trusted proxy headers correctly.
+
+### API security
+
+```python
+permission_classes = [IsAuthenticated]
+```
+
+Always check ownership:
+
+```python
+def get_queryset(self):
+
+    return Trade.objects.filter(
+        user=self.request.user
+    )
+```
+
+Never trust:
+
+```python
+user_id = request.data["user"]
+```
+
+as proof of ownership.
+
+### Environment variables
+
+```python
+import os
+
+SECRET_KEY = os.environ["SECRET_KEY"]
+
+DEBUG = os.environ.get("DEBUG", "False") == "True"
+```
+
+Never commit production secrets, passwords, API keys or database credentials to GitHub.
+
+## 49. Environment configuration
+
+> Different environments should use different configuration values.
+
+Install:
+
+```bash
+pip install python-dotenv
+```
+
+Example `.env`:
+
+```env
+SECRET_KEY=replace-with-a-long-random-secret
+DEBUG=True
+
+ALLOWED_HOSTS=localhost,127.0.0.1
+
+DATABASE_URL=
+
+CORS_ALLOWED_ORIGINS=http://localhost:3000
+```
+
+Read environment variables:
+
+```python
+import os
+
+SECRET_KEY = os.environ["SECRET_KEY"]
+
+DEBUG = os.environ.get(
+    "DEBUG",
+    "False"
+).lower() == "true"
+
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get(
+        "ALLOWED_HOSTS",
+        ""
+    ).split(",")
+    if host.strip()
+]
+
+CORS_ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get(
+        "CORS_ALLOWED_ORIGINS",
+        ""
+    ).split(",")
+    if origin.strip()
+]
+```
+
+For local development, load `.env` using your chosen environment loader. In production, configure environment variables in the hosting provider.
+
+## 50. PostgreSQL
+
+> SQLite is convenient for learning. PostgreSQL is a strong choice for production applications.
+
+Install:
+
+```bash
+pip install "psycopg[binary]"
+```
+
+Example configuration:
+
+```python
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+
+        "NAME": os.environ["DB_NAME"],
+
+        "USER": os.environ["DB_USER"],
+
+        "PASSWORD": os.environ["DB_PASSWORD"],
+
+        "HOST": os.environ["DB_HOST"],
+
+        "PORT": os.environ.get("DB_PORT", "5432"),
+
+        "CONN_MAX_AGE": 60,
+    }
+}
+```
+
+Use the database connection URL or environment variables supplied by your hosting provider. Do not assume localhost in production.
+
+### Database migration
+
+```bash
+python manage.py makemigrations
+python manage.py migrate
+```
+
+Back up production data before risky schema changes.
+
+## 51. Production settings
+
+> Production configuration must prioritize security, reliability and predictable behavior.
+
+```python
+# settings.py
+
+DEBUG = False
+
+SECRET_KEY = os.environ["SECRET_KEY"]
+
+ALLOWED_HOSTS = [
+    "example.com",
+    "api.example.com"
+]
+
+STATIC_URL = "/static/"
+
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+MEDIA_URL = "/media/"
+
+MEDIA_ROOT = BASE_DIR / "media"
+```
+
+### Security settings
+
+```python
+SECURE_SSL_REDIRECT = True
+
+SESSION_COOKIE_SECURE = True
+
+CSRF_COOKIE_SECURE = True
+
+SECURE_CONTENT_TYPE_NOSNIFF = True
+
+SECURE_REFERRER_POLICY = "same-origin"
+
+X_FRAME_OPTIONS = "DENY"
+```
+
+Use HSTS only after confirming HTTPS works correctly throughout the deployment:
+
+```python
+SECURE_HSTS_SECONDS = 31536000
+
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+
+SECURE_HSTS_PRELOAD = True
+```
+
+### Allowed hosts
+
+```python
+ALLOWED_HOSTS = [
+    "api.example.com",
+    "your-service.onrender.com"
+]
+```
+
+### CORS
+
+```python
+CORS_ALLOWED_ORIGINS = [
+    "https://your-frontend.vercel.app"
+]
+```
+
+Do not use unrestricted CORS for a production private API.
+
+## 52. Deployment with Gunicorn
+
+> Gunicorn runs Django as a production WSGI application.
+
+Install:
+
+```bash
+pip install gunicorn
+```
+
+### Build commands
+
+```bash
+pip install -r requirements.txt
+
+python manage.py migrate
+
+python manage.py collectstatic --noinput
+```
+
+### Start command
+
+```bash
+gunicorn mysite.wsgi:application
+```
+
+### Requirements file
+
+```bash
+pip freeze > requirements.txt
+```
+
+### Production checklist
+
+```text
+[ ] DEBUG=False
+[ ] Strong SECRET_KEY environment variable
+[ ] Correct ALLOWED_HOSTS
+[ ] Production database configured
+[ ] Migrations applied
+[ ] Static files collected
+[ ] HTTPS configured
+[ ] CORS configured
+[ ] Authentication tested
+[ ] Permissions tested
+[ ] Database backups enabled
+[ ] Logs monitored
+[ ] Environment variables configured
+[ ] python manage.py check --deploy
+```
+
+### ASGI deployment
+
+For ASGI-compatible deployments, use an ASGI server such as Uvicorn or Daphne with the project's ASGI application.
+
+```bash
+pip install uvicorn
+
+uvicorn mysite.asgi:application
+```
+
+Choose WSGI or ASGI according to the application's requirements and deployment platform.
+
+# PART 8 — PRACTICAL FULL API PROJECT
+
+## 53. Example trading journal models
+
+> A realistic project combines users, trades, relationships, calculations and ownership rules.
+
+```python
+# trades/models.py
+
+from django.db import models
+from django.conf import settings
+
+class Trade(models.Model):
+
+    class Side(models.TextChoices):
+        LONG = "long", "Long"
+        SHORT = "short", "Short"
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        CLOSED = "closed", "Closed"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="trades"
+    )
+
+    symbol = models.CharField(max_length=30)
+
+    side = models.CharField(
+        max_length=10,
+        choices=Side.choices
+    )
+
+    quantity = models.PositiveIntegerField()
+
+    entry_price = models.DecimalField(
+        max_digits=12,
+        decimal_places=2
+    )
+
+    exit_price = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True
+    )
+
+    status = models.CharField(
+        max_length=10,
+        choices=Status.choices,
+        default=Status.OPEN
+    )
+
+    notes = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    closed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+        indexes = [
+            models.Index(fields=["user", "created_at"]),
+            models.Index(fields=["user", "symbol"]),
+            models.Index(fields=["user", "status"]),
+        ]
+
+    def __str__(self):
+        return f"{self.symbol} - {self.side}"
+```
+
+## 54. Trade serializer
+
+```python
+# trades/serializers.py
+
+from rest_framework import serializers
+from .models import Trade
+
+class TradeSerializer(serializers.ModelSerializer):
+
+    total_value = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Trade
+
+        fields = [
+            "id",
+            "symbol",
+            "side",
+            "quantity",
+            "entry_price",
+            "exit_price",
+            "status",
+            "notes",
+            "created_at",
+            "total_value"
+        ]
+
+        read_only_fields = [
+            "id",
+            "created_at",
+            "total_value"
+        ]
+
+    def validate_symbol(self, value):
+
+        value = value.strip().upper()
+
+        if not value:
+            raise serializers.ValidationError(
+                "Symbol is required."
+            )
+
+        return value
+
+    def validate_quantity(self, value):
+
+        if value <= 0:
+            raise serializers.ValidationError(
+                "Quantity must be positive."
+            )
+
+        return value
+
+    def validate_entry_price(self, value):
+
+        if value <= 0:
+            raise serializers.ValidationError(
+                "Entry price must be positive."
+            )
+
+        return value
+
+    def validate(self, data):
+
+        status_value = data.get(
+            "status",
+            getattr(self.instance, "status", None)
+        )
+
+        exit_price = data.get(
+            "exit_price",
+            getattr(self.instance, "exit_price", None)
+        )
+
+        if (
+            status_value == Trade.Status.CLOSED
+            and exit_price is None
+        ):
+            raise serializers.ValidationError({
+                "exit_price": "Closed trades require an exit price."
+            })
+
+        return data
+
+    def get_total_value(self, obj):
+
+        return obj.quantity * obj.entry_price
+```
+
+## 55. Trade API views
+
+```python
+# trades/views.py
+
+from rest_framework import generics
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.filters import SearchFilter, OrderingFilter
+from django_filters.rest_framework import DjangoFilterBackend
+
+from .models import Trade
+from .serializers import TradeSerializer
+
+class TradeListCreateView(generics.ListCreateAPIView):
+
+    serializer_class = TradeSerializer
+
+    permission_classes = [IsAuthenticated]
+
+    filter_backends = [
+        DjangoFilterBackend,
+        SearchFilter,
+        OrderingFilter
+    ]
+
+    filterset_fields = [
+        "symbol",
+        "status",
+        "side"
+    ]
+
+    search_fields = [
+        "symbol",
+        "notes"
+    ]
+
+    ordering_fields = [
+        "created_at",
+        "entry_price",
+        "quantity"
+    ]
+
+    ordering = ["-created_at"]
+
+    def get_queryset(self):
+
+        return Trade.objects.filter(
+            user=self.request.user
+        )
+
+    def perform_create(self, serializer):
+
+        serializer.save(
+            user=self.request.user
+        )
+
+
+class TradeDetailView(generics.RetrieveUpdateDestroyAPIView):
+
+    serializer_class = TradeSerializer
+
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+
+        return Trade.objects.filter(
+            user=self.request.user
+        )
+```
+
+## 56. Trade API URLs
+
+```python
+# trades/urls.py
+
+from django.urls import path
+
+from .views import (
+    TradeListCreateView,
+    TradeDetailView
+)
+
+urlpatterns = [
+
+    path(
+        "",
+        TradeListCreateView.as_view(),
+        name="trade-list"
+    ),
+
+    path(
+        "<int:pk>/",
+        TradeDetailView.as_view(),
+        name="trade-detail"
+    ),
+]
+```
+
+```python
+# mysite/urls.py
+
+urlpatterns = [
+
+    path("admin/", admin.site.urls),
+
+    path(
+        "api/trades/",
+        include("trades.urls")
+    ),
+
+]
+```
+
+## 57. Example API requests
+
+### Create a trade
+
+```http
+POST /api/trades/
+Authorization: Bearer ACCESS_TOKEN
+Content-Type: application/json
+```
+
+```json
+{
+    "symbol": "NABIL",
+    "side": "long",
+    "quantity": 10,
+    "entry_price": "500.00",
+    "status": "open",
+    "notes": "Breakout setup"
+}
+```
+
+### List trades
+
+```http
+GET /api/trades/
+```
+
+### Filter
+
+```text
+/api/trades/?symbol=NABIL
+```
+
+### Search
+
+```text
+/api/trades/?search=breakout
+```
+
+### Order
+
+```text
+/api/trades/?ordering=-created_at
+```
+
+### Pagination
+
+```text
+/api/trades/?page=2
+```
+
+### Update
+
+```http
+PATCH /api/trades/1/
+```
+
+```json
+{
+    "notes": "Updated notes"
+}
+```
+
+### Delete
+
+```http
+DELETE /api/trades/1/
+```
+
+# PART 9 — IMPORTANT CONCEPTS TO MASTER
+
+## 58. Django vs DRF
+
+> Django is the framework. DRF is an extension that makes API development easier.
+
+| Feature | Django | DRF |
+|---|---|---|
+| Views | Function/class views | APIView, GenericAPIView, ViewSets |
+| Response | HttpResponse | Response |
+| JSON | JsonResponse | Response |
+| Validation | Forms | Serializers |
+| Authentication | Sessions | Session, Basic, JWT integrations |
+| Permissions | Decorators and mixins | Permission classes |
+| Routing | URL patterns | URL patterns and routers |
+| Pagination | Paginator | DRF pagination classes |
+| API browsing | Not built in | Browsable API |
+
+## 59. Important HTTP methods
+
+| Method | Purpose | Typical use |
+|---|---|---|
+| GET | Read | Fetch trades |
+| POST | Create | Create trade |
+| PUT | Replace | Replace full trade |
+| PATCH | Partially update | Change notes |
+| DELETE | Remove | Delete trade |
+
+## 60. Important Python concepts for Django
+
+> Django uses normal Python. Understanding these concepts makes Django much easier.
+
+```python
+# Variables
+name = "Django"
+
+# Lists
+items = [1, 2, 3]
+
+# Dictionaries
+user = {
+    "name": "Ram",
+    "age": 20
+}
+
+# Conditions
+if user["age"] >= 18:
+    print("Adult")
+
+# Loops
+for item in items:
+    print(item)
+
+# Functions
+def add(a, b):
+    return a + b
+
+# Classes
+class Product:
+    def __init__(self, name):
+        self.name = name
+
+# Inheritance
+class Animal:
+    def speak(self):
+        return "Sound"
+
+class Dog(Animal):
+    pass
+
+# Exceptions
+try:
+    result = 10 / 0
+except ZeroDivisionError:
+    print("Cannot divide by zero")
+
+# List comprehension
+squares = [x * x for x in range(5)]
+
+# Dictionary comprehension
+mapping = {x: x * 2 for x in range(5)}
+
+# Imports
+from django.db import models
+```
+
+## 61. Common Django mistakes
+
+> These are frequent causes of development and deployment errors.
+
+```text
+1. Forgetting to add an app to INSTALLED_APPS.
+2. Forgetting makemigrations.
+3. Forgetting migrate.
+4. Using the wrong URL name.
+5. Importing a model from the wrong app.
+6. Using null=True when blank=True is intended.
+7. Forgetting CSRF protection on session-based POST forms.
+8. Returning a QuerySet directly instead of serializing it in an API.
+9. Forgetting many=True when serializing multiple objects.
+10. Forgetting partial=True for PATCH.
+11. Trusting user IDs sent by the frontend.
+12. Not filtering records by request.user.
+13. Using select_related for many-to-many relationships.
+14. Using prefetch_related for ordinary foreign-key access without a reason.
+15. Returning every database record without pagination.
+16. Exposing SECRET_KEY in GitHub.
+17. Running DEBUG=True in production.
+18. Incorrect ALLOWED_HOSTS.
+19. Incorrect CORS configuration.
+20. Forgetting collectstatic.
+21. Using SQLite unintentionally in production.
+22. Forgetting production migrations.
+23. Storing plaintext passwords.
+24. Using broad exception handling without logging.
+25. Not testing permission and ownership boundaries.
+```
+
+## 62. Useful Django commands
+
+```bash
+# Project
+django-admin startproject mysite .
+python manage.py startapp blog
+
+# Server
+python manage.py runserver
+python manage.py runserver 0.0.0.0:8000
+
+# Database
+python manage.py makemigrations
+python manage.py migrate
+python manage.py showmigrations
+python manage.py dbshell
+python manage.py dumpdata
+python manage.py loaddata
+
+# User
+python manage.py createsuperuser
+python manage.py changepassword username
+
+# Debug
+python manage.py check
+python manage.py check --deploy
+python manage.py diffsettings
+python manage.py shell
+
+# Static files
+python manage.py collectstatic
+
+# Tests
+python manage.py test
+
+# Deployment
+pip freeze > requirements.txt
+gunicorn mysite.wsgi:application
+```
+
+## 63. Recommended learning roadmap
+
+> A complete learning path should move from understanding individual features to building and deploying a complete application.
+
+### Completed in our lessons
+
+- Django fundamentals and project setup
+- URLs and views
+- Models and migrations
+- Relationships
+- ORM and advanced queries
+- Templates
+- Forms and validation
+- Admin
+- Authentication and permissions
+- Middleware, sessions, messages and signals
+- DRF fundamentals
+- CRUD APIs
+- APIView, generic views and ViewSets
+- JWT authentication
+- Serializers and validation
+- Filtering, searching, ordering and pagination
+
+### Remaining lessons and practice
+
+- Throttling and rate limiting
+- Advanced API security
+- API exception handling
+- API documentation
+- API versioning
+- File uploads
+- Nested serializers and relationships
+- Django and DRF testing in depth
+- Logging and debugging
+- Database optimization
+- Caching with Redis
+- Async Django
+- Email
+- Background tasks with Celery
+- Custom management commands
+- PostgreSQL
+- Environment configuration
+- Production security
+- Deployment and monitoring
+- Full project from scratch
+
+### Final goal
+
+Build a complete Django backend independently with:
+
+- User registration and login
+- JWT authentication
+- Custom user model
+- Models and relationships
+- Full CRUD APIs
+- Serializers and validation
+- Ownership protection
+- Search and filtering
+- Pagination
+- File uploads
+- Analytics endpoints
+- Testing
+- PostgreSQL
+- Production deployment
+
+**The goal is not just to memorize Django syntax. The goal is to understand how to design, build, secure, test and deploy a real backend.**

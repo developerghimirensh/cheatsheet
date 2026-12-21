@@ -1,0 +1,183 @@
+## What you are learning
+> JavaScript is the language. React builds screens from reusable pieces. Next.js adds pages, server code and building on top of React. Install Node.js 20.9+ first.
+npx create-next-app@latest my-app
+cd my-app
+npm run dev      # http://localhost:3000
+npm run build    # production build
+npm start        # run that build
+## JavaScript you need
+> Learn these before React.
+const name = "Sam";        // fixed
+let count = 0;             // can change
+const add = (a, b) => a + b;                 // arrow function
+const user = { name, age: 20 };
+const { age } = user;                        // destructuring
+const list = [1, 2, 3];
+const more = [...list, 4];                   // copy and add
+list.map((n) => n * 2);                      // transform
+list.filter((n) => n > 1);                   // keep some
+user?.address?.city ?? "none";               // safe access
+async function load() {                      // wait for slow work
+  const res = await fetch("/api/posts");
+  return res.json();
+}
+export default add;   // import add from "./add";
+## Components and JSX
+> A component is a function that returns JSX (HTML-like code). Names start with a capital.
+export default function Hello() {
+  const name = "Sam";
+  return (
+    <>
+      <h1 className="title">Hi {name}</h1>   {/* class is className */}
+      <img src="/a.png" alt="A" />           {/* close every tag */}
+    </>
+  );
+}
+## Props, lists, conditions
+> Props are inputs passed to a component. Lists need a unique key.
+function Card({ title, children }) {
+  return <div><h2>{title}</h2>{children}</div>;
+}
+export default function List({ posts }) {
+  if (posts.length === 0) return <p>Nothing yet</p>;
+  return posts.map((p) => (
+    <Card key={p.id} title={p.title}>
+      {p.isNew && <b>New</b>}
+      {p.live ? "Public" : "Draft"}
+    </Card>
+  ));
+}
+## State and events
+> State is memory that redraws the screen when changed. Never edit it directly.
+"use client";
+import { useState } from "react";
+export default function Todo() {
+  const [text, setText] = useState("");
+  const [items, setItems] = useState([]);
+  function add(e) {
+    e.preventDefault();
+    setItems([...items, text]);
+    setText("");
+  }
+  return (
+    <form onSubmit={add}>
+      <input value={text} onChange={(e) => setText(e.target.value)} />
+      <button>Add</button>
+      <ul>{items.map((t, i) => <li key={i}>{t}</li>)}</ul>
+    </form>
+  );
+}
+## Other hooks
+> Hooks start with "use" and go at the top of a component. Effects sync with outside things.
+useEffect(() => {
+  const id = setInterval(tick, 1000);
+  return () => clearInterval(id);       // cleanup
+}, []);                                 // [] = run after first show
+
+const inputRef = useRef(null);          // <input ref={inputRef} />
+const total = useMemo(() => sum(items), [items]);
+const theme = useContext(ThemeContext); // shared value, no prop passing
+const [state, dispatch] = useReducer(reducer, initial);
+
+function useToggle() {                  // your own hook
+  const [on, setOn] = useState(false);
+  return [on, () => setOn((v) => !v)];
+}
+## Pages and routing
+> Folders inside app/ become URLs.
+app/layout.js            wraps every page (needs <html> and <body>)
+app/page.js              /
+app/about/page.js        /about
+app/blog/[slug]/page.js  /blog/anything
+app/docs/[...path]/      many segments
+app/(shop)/cart/         group, not in URL
+app/loading.js           shown while waiting
+app/error.js             shown on error ("use client")
+app/not-found.js         404
+## Links and dynamic pages
+> Use Link to move without reloading. params must be awaited.
+import Link from "next/link";
+<Link href="/blog/hello">Read</Link>
+
+export default async function Post({ params, searchParams }) {
+  const { slug } = await params;
+  const { page = "1" } = await searchParams;
+  return <h1>{slug} {page}</h1>;
+}
+
+"use client";
+import { useRouter, usePathname } from "next/navigation";
+const router = useRouter();
+router.push("/login");
+## Server and client components
+> Pages run on the server by default: good for data and secrets. Add "use client" only for state, events or browser features.
+// app/page.js (server)
+import LikeButton from "./LikeButton";   // a "use client" file
+export default async function Page() {
+  const posts = await getPosts();
+  return <LikeButton count={posts.length} />;
+}
+## Fetching data and caching
+> Fetch directly in server components. Results are not cached unless you ask.
+import { notFound } from "next/navigation";
+export default async function Page() {
+  const res = await fetch("http://localhost:8000/api/posts/", {
+    next: { revalidate: 60, tags: ["posts"] },   // cache 60s
+  });
+  if (!res.ok) notFound();
+  const posts = await res.json();
+  return <ul>{posts.map((p) => <li key={p.id}>{p.title}</li>)}</ul>;
+}
+// Newer style: cacheComponents: true in config, then "use cache" in a function
+## Server Actions (saving data)
+> Server functions a form can call. Always check login and input inside them.
+// app/actions.js
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+export async function createPost(formData) {
+  const title = formData.get("title");
+  if (!title) return;
+  await db.post.create({ title });   // your database code
+  revalidatePath("/blog");
+  redirect("/blog");
+}
+// in a page
+<form action={createPost}><input name="title" /><button>Save</button></form>
+// for errors and pending state: useActionState
+## API routes, proxy, cookies
+> route.js makes an API. proxy.js runs before requests (formerly middleware).
+// app/api/hello/route.js
+export async function GET() { return Response.json({ ok: true }); }
+export async function POST(req) { return Response.json(await req.json(), { status: 201 }); }
+
+// proxy.js (project root)
+import { NextResponse } from "next/server";
+export function proxy(request) {
+  if (!request.cookies.get("token")) return NextResponse.redirect(new URL("/login", request.url));
+}
+export const config = { matcher: "/dashboard/:path*" };
+
+import { cookies } from "next/headers";
+const token = (await cookies()).get("token")?.value;
+## Styling, images, fonts, SEO
+> Built-in helpers.
+import "./globals.css";                       // global
+import styles from "./card.module.css";       // <div className={styles.card}>
+import Image from "next/image";
+<Image src="/cat.jpg" alt="Cat" width={400} height={300} />
+import { Inter } from "next/font/google";
+const inter = Inter({ subsets: ["latin"] });  // <body className={inter.className}>
+export const metadata = { title: "Blog", description: "My posts" };
+// dynamic: export async function generateMetadata({ params }) {}
+## Environment variables and deployment
+> Only NEXT_PUBLIC_ variables reach the browser.
+# .env.local (do not commit)
+DATABASE_URL=...
+NEXT_PUBLIC_API_URL=http://localhost:8000
+
+// static site: next.config.mjs
+export default { output: "export" };   // no server actions, proxy or per-request data
+// dynamic routes then need:
+export async function generateStaticParams() { return [{ slug: "hello" }]; }
+# deploy: Vercel, or npm run build && npm start on any Node server

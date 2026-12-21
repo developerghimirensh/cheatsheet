@@ -1,0 +1,231 @@
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700;800&family=JetBrains+Mono&display=swap");
+:root {
+  color-scheme: light dark;
+  --bg: #fff6f3;
+  --card: #fff;
+  --fg: #2a0d0a;
+  --line: #ffd3c6;
+  --hot: #c8102e;
+  --fire: linear-gradient(115deg, #7a0019, #c8102e 45%, #e8440f);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #170504;
+    --card: #250a08;
+    --fg: #ffe9e2;
+    --line: #55180f;
+    --hot: #ff7a45;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font:
+    16px/1.6 "Bricolage Grotesque",
+    system-ui,
+    sans-serif;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.8rem 1rem;
+  background: var(--fire);
+}
+header a {
+  color: #fff;
+  text-decoration: none;
+  font-weight: 700;
+  padding: 0.2rem 0.8rem;
+  border-radius: 99px;
+}
+header a:hover {
+  background: #0003;
+}
+main {
+  max-width: 76rem;
+  margin: auto;
+  padding: 1.25rem 1rem 6rem;
+}
+.hero {
+  background: var(--fire);
+  color: #fff;
+  padding: 1.5rem;
+  border-radius: 1.25rem 1.25rem 0.25rem 1.25rem;
+}
+.hero.tall {
+  padding: 4rem 2rem;
+}
+h1 {
+  font-size: clamp(1.8rem, 5vw, 3.2rem);
+  line-height: 1.1;
+  margin: 0;
+  font-weight: 800;
+}
+.hero p {
+  margin: 0.5rem 0 0;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.side {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.8rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  box-shadow: 0 12px 32px #7a001926;
+}
+input {
+  width: 100%;
+  padding: 0.55rem 0.8rem;
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+}
+nav {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  scrollbar-width: thin;
+}
+nav a {
+  display: block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 0.5rem;
+  color: inherit;
+  text-decoration: none;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+nav a:hover {
+  background: var(--line);
+}
+nav a.on {
+  background: var(--fire);
+  color: #fff;
+}
+section {
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  scroll-margin-top: 1rem;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  color: var(--hot);
+}
+button {
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--fire);
+  border: 0;
+  border-radius: 99px;
+  padding: 0.3rem 0.9rem;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid #ff9f1c;
+  outline-offset: 2px;
+}
+pre {
+  margin: 0;
+  padding: 1rem;
+  background: #1d0605;
+  color: #ffe3d8;
+  border-radius: 0.7rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    0.82rem/1.65 "JetBrains Mono",
+    ui-monospace,
+    monospace;
+}
+code {
+  font: inherit;
+}
+.toggle {
+  display: none;
+}
+.picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.picks a {
+  padding: 1.5rem;
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 1rem;
+  color: inherit;
+  text-decoration: none;
+}
+.picks a:hover {
+  border-color: var(--hot);
+}
+.picks strong {
+  display: block;
+  font-size: 1.8rem;
+  color: var(--hot);
+}
+@media (max-width: 52rem) {
+  .layout {
+    display: block;
+  }
+  .side {
+    display: none;
+    position: fixed;
+    z-index: 2;
+    inset: auto 1rem 4.5rem 1rem;
+    top: auto;
+    max-height: 70dvh;
+  }
+  .side.open {
+    display: flex;
+  }
+  .toggle {
+    display: block;
+    position: fixed;
+    z-index: 3;
+    right: 1rem;
+    bottom: 1rem;
+    padding: 0.7rem 1.3rem;
+    font-size: 1rem;
+    box-shadow: 0 6px 20px #0006;
+  }
+}
