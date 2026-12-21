@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import Blocks from "./Blocks";
 
 export default function Sheet({ title, theme, topics }) {
@@ -35,8 +36,12 @@ export default function Sheet({ title, theme, topics }) {
     <div className={`layout ${theme}`}>
       <div className="progress" />
       <aside className={open ? "side open" : "side"}>
+        <Link href="/" className="brand">Cheatsheets</Link>
         <input aria-label="Search" placeholder="Search topics and code" value={q} onChange={(e) => setQ(e.target.value)} />
-        <nav aria-label="Topics">
+        <nav aria-label="Sheets and topics">
+          {theme === "nextjs" && <Link href="/django/" className="sheet">Django</Link>}
+          <Link href={`/${theme}/`} className="sheet current" aria-current="page">{theme === "django" ? "Django" : "Next.js"}</Link>
+          <div className="nested">
           {parts.map((p) => (
             <details key={p} open={q !== "" || shown.some((t) => t.part === p && t.id === active) || undefined}>
               <summary>{p}</summary>
@@ -47,6 +52,8 @@ export default function Sheet({ title, theme, topics }) {
               ))}
             </details>
           ))}
+          </div>
+          {theme === "django" && <Link href="/nextjs/" className="sheet">Next.js</Link>}
         </nav>
       </aside>
       <button className="toggle" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Close" : "Topics"}</button>
